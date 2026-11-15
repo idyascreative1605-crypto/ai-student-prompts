@@ -305,7 +305,7 @@ function renderUsers() {
         <div class="formula" id="formula">=IMPORTDATA("${WORKER_URL}/export?key=ضع_المفتاح_هنا")</div>
         <div class="actions"><button class="btn sm ghost" data-udo="formula" type="button">نسخ الصيغة</button></div>
         <p class="muted">للحصول على Excel: من Google Sheets اختر File ثم Download ثم Microsoft Excel (.xlsx). ولا تشارك الشيت علناً، فالمفتاح ظاهر لكل من يستطيع تعديله.</p></details></div>
-    <div class="twrap"><table class="ut"><tr><th>#</th>${th("code", "الكود")}${th("student", "الطالب")}${th("phone", "الهاتف")}${th("plan", "الباقة")}${th("status", "الحالة")}${th("expires_at", "ينتهي في")}${th("last_day", "آخر استعمال")}${th("today", "اليوم")}${th("total", "الإجمالي")}${th("created_at", "الإنشاء")}${th("note", "ملاحظة")}</tr>
+    <div class="twrap"><table class="ut"><tr><th>#</th>${th("code", "الكود")}${th("student", "الطالب")}${th("phone", "الهاتف / البريد")}${th("plan", "الباقة")}${th("status", "الحالة")}${th("expires_at", "ينتهي في")}${th("last_day", "آخر استعمال")}${th("today", "اليوم")}${th("total", "الإجمالي")}${th("created_at", "الإنشاء")}${th("note", "ملاحظة")}</tr>
       ${list.map((c, i) => `<tr><td class="n">${i + 1}</td><td dir="ltr"><b>${esc(c.code)}</b></td><td>${cin(c, "student")}</td><td>${cin(c, "phone")}</td><td>${esc(planLabel(c.plan))}</td><td>${pill(c)}</td><td dir="ltr">${esc(c.expires_at || "—")}</td><td dir="ltr">${esc(c.last_day || "—")}</td><td class="n">${c.today}</td><td class="n">${c.total}</td><td dir="ltr">${esc((c.created_at || "").slice(0, 10))}</td><td>${cin(c, "note")}</td></tr>`).join("") || '<tr><td colspan="12" class="muted">لا نتائج.</td></tr>'}
     </table></div><p class="muted">اضغط عنوان أي عمود للترتيب. وعدّل الاسم والهاتف والملاحظة مباشرة داخل الجدول، فتُحفظ فور الخروج من الخانة.</p>`;
 }
@@ -350,8 +350,8 @@ async function loadVisits() {
   const d = await api("admin_visits"); const box = $("visitsBox"); if (!box) return;
   if (!d) return;
   const pct = (a, b) => (b ? Math.round((a / b) * 100) + "%" : "—");
-  box.innerHTML = d.refs.length ? `<table class="vt"><tr><th>الرابط (ref)</th><th>زيارات: اليوم / 7 أيام / الكل</th><th>طلبات واتساب</th><th>نسبة</th></tr>` +
-    d.refs.map((r) => `<tr><td dir="ltr">${esc(r.ref)}</td><td class="n">${r.visitsToday} / ${r.visits7} / ${r.visits}</td><td class="n">${r.wa}</td><td class="n">${pct(r.wa, r.visits)}</td></tr>`).join("") + `</table>` : '<p class="muted">لا زيارات مسجّلة بعد.</p>';
+  box.innerHTML = d.refs.length ? `<table class="vt"><tr><th>الرابط (ref)</th><th>زيارات: اليوم / 7 أيام / الكل</th><th>تسجيلات تجربة</th><th>طلبات واتساب</th><th>نسبة التسجيل</th></tr>` +
+    d.refs.map((r) => `<tr><td dir="ltr">${esc(r.ref)}</td><td class="n">${r.visitsToday} / ${r.visits7} / ${r.visits}</td><td class="n">${r.signups || 0}</td><td class="n">${r.wa}</td><td class="n">${pct(r.signups || 0, r.visits)}</td></tr>`).join("") + `</table>` : '<p class="muted">لا زيارات مسجّلة بعد.</p>';
 }
 function renderContent() {
   const c = cdata;
