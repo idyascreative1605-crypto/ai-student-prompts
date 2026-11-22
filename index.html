@@ -231,6 +231,33 @@
   .paper h2, .paper h3, .paper h4, .paper h5 { margin: 0; line-height: 32px; font-size: 20px; text-decoration: underline wavy #01707f; text-underline-offset: 5px; }
   .paper p, .paper li { margin: 0; } .paper ul, .paper ol { margin: 0; padding-inline-start: 1.3em; }
   .paper strong { background: linear-gradient(transparent 52%, #ffe27a 52%); font-weight: 700; }
+  /* colour-coded scientific terminology in handwritten notes */
+  .hw { border-radius: 6px; padding: 0 3px; font-weight: 700; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .hw.r { color: #a11f1a; background: #ffe4e1; box-shadow: inset 0 -2px #ffb0a8; }
+  .hw.b { color: #1557a8; background: #e2efff; box-shadow: inset 0 -2px #a9cdff; }
+  .hw.g { color: #176c35; background: #ddf4e5; box-shadow: inset 0 -2px #a8dfba; }
+  .hw.o { color: #915400; background: #fff0d0; box-shadow: inset 0 -2px #f5c977; }
+  .hw.p { color: #643a9c; background: #efe3ff; box-shadow: inset 0 -2px #cbb0f5; }
+  .paper .hw { font-family: inherit; }
+
+  /* Smart Memory Cards */
+  .note { position: relative; border-top: 6px solid var(--nc, var(--teal)); }
+  .note .nnum { position: absolute; top: -6px; inset-inline-end: 10px; width: 26px; height: 26px; border-radius: 50%; background: var(--nc, var(--teal)); color: #fff; display: grid; place-items: center; font-family: "IBM Plex Sans Arabic", sans-serif; font-size: 13px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+  .note h3 { padding-inline-end: 30px; color: #123947; }
+  .note .pts { font-family: "IBM Plex Sans Arabic", sans-serif; font-size: 14.5px; line-height: 1.65; }
+  .note .tip { background: rgba(255,255,255,.78); border: 1.5px dashed rgba(0,0,0,.28); border-radius: 10px; font-family: "IBM Plex Sans Arabic", sans-serif; color: #24434e; }
+
+  /* contact options: phone / e-mail / WhatsApp */
+  .contact-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .contact-opt { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; text-decoration: none; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 6px; color: var(--ink); font: inherit; }
+  .contact-opt:hover:not([disabled]) { border-color: var(--teal); background: #f0f9f9; }
+  .contact-opt .cico { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #e2f3f3; color: var(--teal); }
+  .contact-opt .cico svg { width: 19px; height: 19px; }
+  .contact-opt.wa .cico { background: #e4f7ea; color: #128c4c; }
+  .contact-opt b { font-size: 13.5px; line-height: 1.3; }
+  .contact-opt small { display: block; color: var(--muted); font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
+  .contact-opt[disabled] { opacity: .55; cursor: not-allowed; }
+  @media (max-width: 380px) { .contact-grid { grid-template-columns: 1fr; } .contact-opt { flex-direction: row; justify-content: flex-start; text-align: start; padding: 10px 12px; } }
 
   @media print {
     body { background: #fff; } .app, .splash, #createSheet, .sheet-head, .qactions, .no-print { display: none !important; }
@@ -379,28 +406,27 @@ const WORKER_URL = "https://student-ai.idyascreative1605.workers.dev";
 let content = null;
 const CONTACT_URL = "";   // اختياري: رابط واتساب لطلب كود، مثل https://wa.me/213XXXXXXXXX
 const LET = "ABCDE";
-const MODES = ["qcs", "qcm", "summary", "memorize", "review", "visual", "stickynotes", "handwritten"];
+// The four learning features. QCM/QCS is one feature with two question types (qcs = single answer, qcm = multiple answers).
+const MODES = ["summary", "stickynotes", "qcs", "qcm", "handwritten"];
 
 /* ===================== texts ===================== */
 const T = {
   ar: {
     dir: "rtl", toggle: "Français",
     tagline: "اختبر نفسك .. وحقق أفضل نتيجة",
-    codeLabel: "لديك كود اشتراك؟ أدخله هنا", chip1: "ملخصات ذكية", chip2: "اختبارات QCM / QCS", chip3: "مخططات بصرية", chip4: "تصحيح فوري", ctaDiscover: "اكتشف المزايا والعروض ✨", ctaTrial: "اطلب كود تجربة مجانية", waTrial: "مرحباً، أريد كود تجربة مجانية لتطبيق YES TEST.", enter: "ابدأ الآن", verifying: "جارٍ التحقق…", getCode: "ليس لديك كود؟ احصل عليه",
+    codeLabel: "لديك كود اشتراك؟ أدخله هنا", chip1: "ملخص فعّال", chip2: "اختبارات QCM / QCS", chip3: "بطاقات ذكية", chip4: "تصحيح فوري", ctaDiscover: "اكتشف المزايا والعروض ✨", ctaTrial: "اطلب كود تجربة مجانية", waTrial: "مرحباً، أريد كود تجربة مجانية لتطبيق YES TEST.", enter: "ابدأ الآن", verifying: "جارٍ التحقق…", getCode: "ليس لديك كود؟ احصل عليه",
     tHome: "الرئيسية", tQuizzes: "اختبارات", tLessons: "دروسي", tProfile: "ملفي",
     hello: "مرحباً {n}", hello0: "مرحباً بك", homeSub: "ابدأ رحلتك نحو التميز الآن",
     planLbl: "باقتك", todayLeft: "المتبقي اليوم", trialLeft: "رصيد التجربة المتبقي", payTitle: "انتهت تجربتك المجانية", payText: "أعجبك التطبيق؟ اشترك في النسخة المتقدمة لتواصل: كل الأوضاع، وأسئلة أكثر، ورصيد يومي متجدد.", payBtn: "اشترك الآن", payNoLink: "للاشتراك تواصل مع المسؤول.", dayOver: "انتهى رصيد اليوم، يتجدد غداً.", expires: "ينتهي في", noExpiry: "بدون تاريخ انتهاء", maxQ: "أقصى عدد أسئلة",
-    quick: "ماذا تريد أن تفعل؟", visualTitle: "تعلّم بصرياً", aVis: "مخطط بصري", aVisS: "بطاقات وأيقونات وخطوات", aSticky: "ملاحظات لاصقة", aStickyS: "بطاقات مختصرة", aHand: "بخط اليد", aHandS: "دفتر مراجعة مرتب", stepsTitle: "التسلسل", tipLbl: "حيلة", remLbl: "للتذكّر",
-    aQuiz: "ابدأ اختباراً", aQuizS: "QCM أو QCS من درسك", aSum: "لخّص درساً", aSumS: "ملخص منظم وواضح",
-    aMem: "احفظ الدرس", aMemS: "بطاقات وحيل للحفظ", aRev: "راجع", aRevS: "ورقة مراجعة وأخطاء شائعة",
+    stepsTitle: "التسلسل", tipLbl: "حيلة", remLbl: "للتذكّر",
     prog: "متابعة النتائج", pQuizzes: "اختبارات", pAvg: "المعدل", pLast: "آخر النتائج", pWeak: "محاور تحتاج مراجعة", noRes: "لا نتائج بعد. ابدأ أول اختبار!",
     myQuizzes: "اختباراتي", newQuiz: "اختبار جديد", noQuizzes: "لا توجد اختبارات محفوظة بعد.", start: "ابدأ", del: "حذف", qs: "سؤال", results: "النتائج",
     myLessons: "دروسي", newLesson: "درس جديد", noLessons: "لا توجد دروس محفوظة بعد.", open: "فتح",
     savedNote: "تُحفظ الدروس والاختبارات والنتائج على هذا الجهاز فقط. إعادة الاختبار المحفوظ لا تستهلك رصيدك.",
     plan: "الباقة", usedToday: "رصيد اليوم", usedTrial: "رصيد التجربة", lang: "اللغة", logout: "تسجيل الخروج", clearData: "مسح بيانات الجهاز", clearConfirm: "سيتم مسح الدروس والاختبارات والنتائج من هذا الجهاز. متابعة؟",
     installTip: "لتثبيت YES TEST كتطبيق: من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية».",
-    back: "رجوع", createTitle: "إنشاء جديد", ctaTrialNow: "🎁 جرّب مجاناً الآن", signupTitle: "جرّب مجاناً", signupSub: "أدخل بياناتك واحصل على كودك فوراً، بدون انتظار.", fName: "الاسم واللقب", fContactType: "كيف نتواصل معك؟ (اختر)", ctPhone: "هاتف", ctEmail: "بريد إلكتروني", fUni: "الجامعة / التخصص (اختياري)", consent: "بإرسال بياناتك توافق على استعمالها للتواصل معك بخصوص التطبيق فقط.", signupGo: "احصل على كودي", signupWa: "تفضّل واتساب؟ اطلب كودك عبر واتساب", doneTitle: "تم تفعيل تجربتك 🎉", yourCode: "كودك", trialInfo: "{n} استعمالات مجانية خلال {d} أيام", trialInfoDays: "تجربة مجانية لمدة {d} أيام", keepCode: "احتفظ بكودك (انسخه أو صوّر الشاشة): تحتاجه إن غيّرت جهازك.", copyCode: "نسخ الكود", startNow: "ابدأ الآن", eName: "اكتب اسمك (حرفان على الأقل).", ePhone: "رقم الهاتف غير صحيح (مثال: 0550123456).", eEmail: "البريد الإلكتروني غير صحيح.", eExists: "هذا الرقم أو البريد مسجّل مسبقاً. استعمل كودك، أو راسل خدمة العملاء لاسترجاعه.", eSignupFull: "التجارب المجانية ممتلئة اليوم. جرّب غداً أو راسلنا على واتساب.", busyRetry: "الخدمة مشغولة عند Google، نعيد المحاولة تلقائياً…", eBusyDay: "ضغط كبير على الخدمة اليوم. حاول غداً (لم يُخصم من رصيدك).", eBusyTrial: "التجربة المجانية متوقفة مؤقتاً اليوم بسبب الضغط وتعود غداً. المشتركون غير متأثرين، ويمكنك الاشتراك الآن.", waSupport: "مرحباً، عندي استفسار عن تطبيق YES TEST.", supportBtn: "راسل خدمة العملاء على واتساب", haveCode: "لدي كود اشتراك", orderOffer: "اطلب هذا العرض عبر واتساب", waMsg: "مرحباً، أريد الاشتراك في YES TEST: العرض «{offer}» ({price}).", gptInfo: "📋 انسخ من هنا لتحويل ملخصك إلى مخطط بصري", aboutLink: "تعرّف على التطبيق والاشتراكات", aboutTitle: "عن YES TEST", aboutFail: "تعذّر تحميل المعلومات. تحقق من الإنترنت.", featuresTitle: "المزايا", offersTitle: "الاشتراكات", seeOffers: "عرض الاشتراكات", profAbout: "الاشتراكات والمزايا", srcKeep: "الملف أو النص الحالي يبقى عند تغيير الوضع.", newSource: "درس جديد (مسح الملف والنص)", sameSource: "جرّب الدرس نفسه بوضع آخر", gptTitle: "حوّل ملخصك إلى مخطط بصري", gptHint: "① انسخ البرومت  ② افتح ChatGPT  ③ الصقه وانتظر الصورة.", gptCheck: "راجع الإملاء والأسماء في الصورة مع درسك قبل أن تحفظ منها أو تشاركها.", gptOpen: "فتح ChatGPT", copiedShort: "تم النسخ ✓", modeLabel: "ماذا تريد؟",
-    modes: { qcs: "QCS (اختيار واحد)", qcm: "QCM (اختيار متعدد)", summary: "تلخيص", memorize: "حفظ", review: "مراجعة", visual: "مخطط بصري", stickynotes: "ملاحظات لاصقة", handwritten: "بخط اليد" },
+    back: "رجوع", createTitle: "إنشاء جديد", ctaTrialNow: "🎁 جرّب مجاناً الآن", signupTitle: "جرّب مجاناً", signupSub: "أدخل بياناتك واحصل على كودك فوراً، بدون انتظار.", fName: "الاسم واللقب", fContactType: "كيف نتواصل معك؟ (اختر)", ctPhone: "هاتف", ctEmail: "بريد إلكتروني", fUni: "الجامعة / التخصص (اختياري)", consent: "بإرسال بياناتك توافق على استعمالها للتواصل معك بخصوص التطبيق فقط.", signupGo: "احصل على كودي", signupWa: "تفضّل واتساب؟ اطلب كودك عبر واتساب", doneTitle: "تم تفعيل تجربتك 🎉", yourCode: "كودك", trialInfo: "{n} استعمالات مجانية خلال {d} أيام", trialInfoDays: "تجربة مجانية لمدة {d} أيام", keepCode: "احتفظ بكودك (انسخه أو صوّر الشاشة): تحتاجه إن غيّرت جهازك.", copyCode: "نسخ الكود", startNow: "ابدأ الآن", eName: "اكتب اسمك (حرفان على الأقل).", ePhone: "رقم الهاتف غير صحيح (مثال: 0550123456).", eEmail: "البريد الإلكتروني غير صحيح.", eExists: "هذا الرقم أو البريد مسجّل مسبقاً. استعمل كودك، أو راسل خدمة العملاء لاسترجاعه.", eSignupFull: "التجارب المجانية ممتلئة اليوم. جرّب غداً أو راسلنا على واتساب.", busyRetry: "الخدمة مشغولة عند Google، نعيد المحاولة تلقائياً…", eBusyDay: "ضغط كبير على الخدمة اليوم. حاول غداً (لم يُخصم من رصيدك).", eBusyTrial: "التجربة المجانية متوقفة مؤقتاً اليوم بسبب الضغط وتعود غداً. المشتركون غير متأثرين، ويمكنك الاشتراك الآن.", waSupport: "مرحباً، عندي استفسار عن تطبيق YES TEST.", supportBtn: "راسل خدمة العملاء على واتساب", ctSupportTitle: "تواصل معنا", ctWa: "واتساب", toolsTitle: "أدوات التعلّم", fSum: "الملخص الفعّال", fSumS: "فهم ومراجعة في مستند واحد", fCards: "البطاقات الذكية", fCardsS: "بطاقة لكل فكرة وحيلة حفظ", fTests: "اختبارات QCM/QCS", fTestsS: "أسئلة من درسك بتصحيح فوري", fHand: "ملخص بخط اليد", fHandS: "مصطلحات علمية ملوّنة ودفتر مرتب", haveCode: "لدي كود اشتراك", orderOffer: "اطلب هذا العرض عبر واتساب", waMsg: "مرحباً، أريد الاشتراك في YES TEST: العرض «{offer}» ({price}).", gptInfo: "📋 انسخ من هنا لتحويل ملخصك إلى مخطط بصري", aboutLink: "تعرّف على التطبيق والاشتراكات", aboutTitle: "عن YES TEST", aboutFail: "تعذّر تحميل المعلومات. تحقق من الإنترنت.", featuresTitle: "المزايا", offersTitle: "الاشتراكات", seeOffers: "عرض الاشتراكات", profAbout: "الاشتراكات والمزايا", srcKeep: "الملف أو النص الحالي يبقى عند تغيير الوضع.", newSource: "درس جديد (مسح الملف والنص)", sameSource: "جرّب الدرس نفسه بوضع آخر", gptTitle: "حوّل ملخصك إلى مخطط بصري", gptHint: "① انسخ البرومت  ② افتح ChatGPT  ③ الصقه وانتظر الصورة.", gptCheck: "راجع الإملاء والأسماء في الصورة مع درسك قبل أن تحفظ منها أو تشاركها.", gptOpen: "فتح ChatGPT", copiedShort: "تم النسخ ✓", modeLabel: "ماذا تريد؟",
+    modes: { qcs: "اختبارات QCM/QCS (إجابة واحدة)", qcm: "اختبارات QCM/QCS (إجابات متعددة)", summary: "الملخص الفعّال", stickynotes: "البطاقات الذكية", handwritten: "ملخص بخط اليد", memorize: "حفظ", review: "مراجعة", visual: "مخطط بصري" },
     fileLabel: "ملف الدرس", drop: "اختر ملف PDF أو صورة", textLabel: "أو ألصق نص الدرس هنا", removeFile: "إزالة الملف",
     styleLabel: "نموذج امتحان سابق (اختياري)", styleHint: "يستعمله النموذج لمحاكاة أسلوب أسئلة الأستاذ فقط، دون نسخ أسئلته.", styleDrop: "اختر نموذج امتحان (PDF أو صورة)",
     countLabel: "عدد الأسئلة", countHint: "الحد الأقصى في باقتك: {n}",
@@ -423,21 +449,19 @@ const T = {
   fr: {
     dir: "ltr", toggle: "العربية",
     tagline: "Testez-vous… et obtenez le meilleur résultat",
-    codeLabel: "Vous avez un code ? Saisissez-le ici", chip1: "Résumés intelligents", chip2: "QCM / QCS", chip3: "Schémas visuels", chip4: "Correction immédiate", ctaDiscover: "Avantages et offres ✨", ctaTrial: "Demander un code d’essai gratuit", waTrial: "Bonjour, je souhaite un code d’essai gratuit pour YES TEST.", enter: "Commencer", verifying: "Vérification…", getCode: "Pas de code ? Obtenez-en un",
+    codeLabel: "Vous avez un code ? Saisissez-le ici", chip1: "Résumé efficace", chip2: "QCM / QCS", chip3: "Cartes mémoire", chip4: "Correction immédiate", ctaDiscover: "Avantages et offres ✨", ctaTrial: "Demander un code d’essai gratuit", waTrial: "Bonjour, je souhaite un code d’essai gratuit pour YES TEST.", enter: "Commencer", verifying: "Vérification…", getCode: "Pas de code ? Obtenez-en un",
     tHome: "Accueil", tQuizzes: "Quiz", tLessons: "Cours", tProfile: "Profil",
     hello: "Bonjour {n}", hello0: "Bienvenue", homeSub: "Commencez votre chemin vers l’excellence",
     planLbl: "Votre formule", todayLeft: "Restant aujourd’hui", trialLeft: "Crédit d’essai restant", payTitle: "Votre essai gratuit est terminé", payText: "L’appli vous plaît ? Passez à la formule avancée : tous les modes, plus de questions et un crédit quotidien renouvelé.", payBtn: "S’abonner", payNoLink: "Pour vous abonner, contactez l’administrateur.", dayOver: "Crédit du jour épuisé, il revient demain.", expires: "Expire le", noExpiry: "Sans date d’expiration", maxQ: "Questions max",
-    quick: "Que voulez-vous faire ?", visualTitle: "Apprendre en images", aVis: "Fiche visuelle", aVisS: "Cartes, icônes et étapes", aSticky: "Post-it", aStickyS: "Fiches courtes", aHand: "Manuscrit", aHandS: "Cahier de révision soigné", stepsTitle: "Étapes", tipLbl: "Astuce", remLbl: "À retenir",
-    aQuiz: "Lancer un quiz", aQuizS: "QCM ou QCS de votre cours", aSum: "Résumer un cours", aSumS: "Résumé structuré et clair",
-    aMem: "Mémoriser", aMemS: "Fiches et astuces", aRev: "Réviser", aRevS: "Fiche de révision et pièges",
+    stepsTitle: "Étapes", tipLbl: "Astuce", remLbl: "À retenir",
     prog: "Suivi des résultats", pQuizzes: "quiz", pAvg: "Moyenne", pLast: "Derniers résultats", pWeak: "Thèmes à revoir", noRes: "Aucun résultat. Lancez votre premier quiz !",
     myQuizzes: "Mes quiz", newQuiz: "Nouveau quiz", noQuizzes: "Aucun quiz enregistré.", start: "Lancer", del: "Supprimer", qs: "questions", results: "Résultats",
     myLessons: "Mes cours", newLesson: "Nouveau cours", noLessons: "Aucun cours enregistré.", open: "Ouvrir",
     savedNote: "Les cours, quiz et résultats sont enregistrés sur cet appareil uniquement. Refaire un quiz enregistré ne consomme pas votre crédit.",
     plan: "Formule", usedToday: "Crédit du jour", usedTrial: "Crédit d’essai", lang: "Langue", logout: "Se déconnecter", clearData: "Effacer les données de l’appareil", clearConfirm: "Les cours, quiz et résultats de cet appareil seront effacés. Continuer ?",
     installTip: "Pour installer YES TEST comme une appli : menu du navigateur, puis « Ajouter à l’écran d’accueil ».",
-    back: "Retour", createTitle: "Nouveau", ctaTrialNow: "🎁 Essayer gratuitement", signupTitle: "Essai gratuit", signupSub: "Renseignez vos informations et recevez votre code immédiatement, sans attendre.", fName: "Nom et prénom", fContactType: "Comment vous contacter ? (choisissez)", ctPhone: "Téléphone", ctEmail: "E-mail", fUni: "Université / spécialité (facultatif)", consent: "En envoyant vos données, vous acceptez qu’elles servent uniquement à vous contacter au sujet de l’application.", signupGo: "Obtenir mon code", signupWa: "Vous préférez WhatsApp ? Demandez votre code sur WhatsApp", doneTitle: "Votre essai est activé 🎉", yourCode: "Votre code", trialInfo: "{n} utilisations gratuites pendant {d} jours", trialInfoDays: "Essai gratuit de {d} jours", keepCode: "Conservez votre code (copiez-le ou faites une capture d’écran) : il vous servira si vous changez d’appareil.", copyCode: "Copier le code", startNow: "Commencer", eName: "Saisissez votre nom (2 lettres minimum).", ePhone: "Numéro de téléphone invalide (ex. : 0550123456).", eEmail: "Adresse e-mail invalide.", eExists: "Ce numéro ou cet e-mail est déjà enregistré. Utilisez votre code ou contactez le service client pour le récupérer.", eSignupFull: "Les essais gratuits sont complets aujourd’hui. Réessayez demain ou écrivez-nous sur WhatsApp.", busyRetry: "Service occupé chez Google, nouvelle tentative automatique…", eBusyDay: "Forte affluence aujourd’hui. Réessayez demain (votre crédit n’a pas été débité).", eBusyTrial: "L’essai gratuit est suspendu aujourd’hui à cause de l’affluence ; il revient demain. Les abonnés ne sont pas touchés, vous pouvez vous abonner maintenant.", waSupport: "Bonjour, j’ai une question sur l’application YES TEST.", supportBtn: "Écrire au service client sur WhatsApp", haveCode: "J’ai un code d’abonnement", orderOffer: "Commander cette offre sur WhatsApp", waMsg: "Bonjour, je souhaite m’abonner à YES TEST : offre « {offer} » ({price}).", gptInfo: "📋 Copiez ici pour transformer votre résumé en schéma visuel", aboutLink: "Découvrir l’application et les abonnements", aboutTitle: "À propos de YES TEST", aboutFail: "Impossible de charger les informations. Vérifiez votre connexion.", featuresTitle: "Avantages", offersTitle: "Abonnements", seeOffers: "Voir les abonnements", profAbout: "Abonnements et avantages", srcKeep: "Le fichier ou le texte actuel est conservé quand vous changez de mode.", newSource: "Nouveau cours (effacer fichier et texte)", sameSource: "Essayez le même cours dans un autre mode", gptTitle: "Transformez votre résumé en schéma visuel", gptHint: "① Copiez le prompt  ② Ouvrez ChatGPT  ③ Collez-le et attendez l’image.", gptCheck: "Vérifiez l’orthographe et les noms dans l’image avec votre cours avant de vous y fier ou de la partager.", gptOpen: "Ouvrir ChatGPT", copiedShort: "Copié ✓", modeLabel: "Que voulez-vous ?",
-    modes: { qcs: "QCS (choix unique)", qcm: "QCM (choix multiple)", summary: "Résumé", memorize: "Mémoriser", review: "Réviser", visual: "Fiche visuelle", stickynotes: "Post-it", handwritten: "Notes manuscrites" },
+    back: "Retour", createTitle: "Nouveau", ctaTrialNow: "🎁 Essayer gratuitement", signupTitle: "Essai gratuit", signupSub: "Renseignez vos informations et recevez votre code immédiatement, sans attendre.", fName: "Nom et prénom", fContactType: "Comment vous contacter ? (choisissez)", ctPhone: "Téléphone", ctEmail: "E-mail", fUni: "Université / spécialité (facultatif)", consent: "En envoyant vos données, vous acceptez qu’elles servent uniquement à vous contacter au sujet de l’application.", signupGo: "Obtenir mon code", signupWa: "Vous préférez WhatsApp ? Demandez votre code sur WhatsApp", doneTitle: "Votre essai est activé 🎉", yourCode: "Votre code", trialInfo: "{n} utilisations gratuites pendant {d} jours", trialInfoDays: "Essai gratuit de {d} jours", keepCode: "Conservez votre code (copiez-le ou faites une capture d’écran) : il vous servira si vous changez d’appareil.", copyCode: "Copier le code", startNow: "Commencer", eName: "Saisissez votre nom (2 lettres minimum).", ePhone: "Numéro de téléphone invalide (ex. : 0550123456).", eEmail: "Adresse e-mail invalide.", eExists: "Ce numéro ou cet e-mail est déjà enregistré. Utilisez votre code ou contactez le service client pour le récupérer.", eSignupFull: "Les essais gratuits sont complets aujourd’hui. Réessayez demain ou écrivez-nous sur WhatsApp.", busyRetry: "Service occupé chez Google, nouvelle tentative automatique…", eBusyDay: "Forte affluence aujourd’hui. Réessayez demain (votre crédit n’a pas été débité).", eBusyTrial: "L’essai gratuit est suspendu aujourd’hui à cause de l’affluence ; il revient demain. Les abonnés ne sont pas touchés, vous pouvez vous abonner maintenant.", waSupport: "Bonjour, j’ai une question sur l’application YES TEST.", supportBtn: "Écrire au service client sur WhatsApp", ctSupportTitle: "Contactez-nous", ctWa: "WhatsApp", toolsTitle: "Outils d’apprentissage", fSum: "Résumé efficace", fSumS: "Comprendre et réviser en un seul document", fCards: "Cartes mémoire intelligentes", fCardsS: "Une idée par carte et une astuce", fTests: "QCM / QCS", fTestsS: "Questions sur votre cours, corrigées", fHand: "Résumé manuscrit", fHandS: "Termes scientifiques colorés et cahier soigné", haveCode: "J’ai un code d’abonnement", orderOffer: "Commander cette offre sur WhatsApp", waMsg: "Bonjour, je souhaite m’abonner à YES TEST : offre « {offer} » ({price}).", gptInfo: "📋 Copiez ici pour transformer votre résumé en schéma visuel", aboutLink: "Découvrir l’application et les abonnements", aboutTitle: "À propos de YES TEST", aboutFail: "Impossible de charger les informations. Vérifiez votre connexion.", featuresTitle: "Avantages", offersTitle: "Abonnements", seeOffers: "Voir les abonnements", profAbout: "Abonnements et avantages", srcKeep: "Le fichier ou le texte actuel est conservé quand vous changez de mode.", newSource: "Nouveau cours (effacer fichier et texte)", sameSource: "Essayez le même cours dans un autre mode", gptTitle: "Transformez votre résumé en schéma visuel", gptHint: "① Copiez le prompt  ② Ouvrez ChatGPT  ③ Collez-le et attendez l’image.", gptCheck: "Vérifiez l’orthographe et les noms dans l’image avec votre cours avant de vous y fier ou de la partager.", gptOpen: "Ouvrir ChatGPT", copiedShort: "Copié ✓", modeLabel: "Que voulez-vous ?",
+    modes: { qcs: "QCM / QCS (une réponse)", qcm: "QCM / QCS (plusieurs réponses)", summary: "Résumé efficace", stickynotes: "Cartes mémoire intelligentes", handwritten: "Résumé manuscrit", memorize: "Mémoriser", review: "Réviser", visual: "Fiche visuelle" },
     fileLabel: "Fichier du cours", drop: "Choisir un PDF ou une image", textLabel: "Ou collez le texte du cours ici", removeFile: "Retirer le fichier",
     styleLabel: "Ancien sujet d’examen (facultatif)", styleHint: "Sert uniquement à imiter le style des questions du professeur, sans copier ses questions.", styleDrop: "Choisir un sujet (PDF ou image)",
     countLabel: "Nombre de questions", countHint: "Maximum dans votre formule : {n}",
@@ -499,7 +523,8 @@ function saveLib() {
 }
 
 /* ---- markdown (safe: everything is escaped first) ---- */
-function inline(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>"); }
+// The colour tags {r:}{b:}{g:}{o:}{p:} are emitted only in handwritten notes by the Worker.
+function inline(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>").replace(/\{([rbgop]):([^}]*)\}/g, '<span class="hw $1">$2</span>'); }
 function md(text) {
   let html = "", list = null;
   const close = () => { if (list) { html += "</" + list + ">"; list = null; } };
@@ -611,6 +636,12 @@ const ICON = {
   pen: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
   rev: '<svg class="ic" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>'
 };
+/* Recognisable, consistent icons for the three contact choices. */
+const CONTACT_ICONS = {
+  phone: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .58 3.6 1 1 0 0 1-.25 1z"/></svg>',
+  email: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+  wa: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.85 9.85 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91C21.96 6.45 17.5 2 12.04 2zm0 18.03h-.01a8.2 8.2 0 0 1-4.18-1.14l-.3-.18-3.12.82.83-3.04-.2-.31a8.18 8.18 0 0 1-1.26-4.37c0-4.53 3.69-8.21 8.23-8.21 2.2 0 4.27.86 5.83 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.53-3.69 8.18-8.23 8.18zm4.52-6.13c-.25-.12-1.45-.72-1.67-.8-.22-.08-.38-.12-.54.13-.16.25-.62.8-.76.96-.14.16-.28.18-.52.06-.25-.12-1.04-.38-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.39.11-.51.11-.11.25-.28.37-.42.12-.14.16-.25.25-.42.08-.16.04-.31-.02-.43-.06-.12-.54-1.3-.74-1.78-.19-.46-.39-.4-.54-.41h-.46c-.16 0-.42.06-.64.31-.22.25-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.7 2.6 4.13 3.64.58.25 1.03.4 1.38.51.58.18 1.11.16 1.52.1.46-.07 1.45-.59 1.65-1.17.21-.58.21-1.07.14-1.17-.06-.11-.22-.16-.47-.29z"/></svg>'
+};
 
 const isTrial = () => me && me.quotaType === "total";
 function paywallCard() {
@@ -649,6 +680,20 @@ function syncContactLink() {
   const l = waTrialLink(), el = $("getCode");
   if (l) { el.href = l; el.hidden = false; } else el.hidden = true;
 }
+// Phone / E-mail / WhatsApp shown together. Only admin-configured values are displayed.
+function contactGroup(purpose) {
+  const c = content || {};
+  const phone = String(c.contact_phone || "").trim();
+  const email = String(c.contact_email || "").trim();
+  const waHref = contactUrl() ? (purpose === "support" ? supportLink() : waTrialLink()) : "";
+  if (!phone && !email && !waHref) return "";
+  const t = tx();
+  let out = `<div class="contact-grid">`;
+  if (phone) out += `<a class="contact-opt" href="${esc("tel:" + phone.replace(/[^\d+]/g, ""))}"><span class="cico">${CONTACT_ICONS.phone}</span><b>${esc(t.ctPhone)}</b><small dir="ltr">${esc(phone)}</small></a>`;
+  if (email) out += `<a class="contact-opt" href="mailto:${esc(email)}"><span class="cico">${CONTACT_ICONS.email}</span><b>${esc(t.ctEmail)}</b><small dir="ltr">${esc(email)}</small></a>`;
+  if (waHref) out += `<a class="contact-opt wa" data-wa="1" href="${esc(waHref)}" target="_blank" rel="noopener"><span class="cico">${CONTACT_ICONS.wa}</span><b>${esc(t.ctWa)}</b></a>`;
+  return out + `</div>`;
+}
 async function loadContent() {
   try { const r = await api({ action: "content" }); if (r.ok && r.data && r.data.content) { content = r.data.content; syncContactLink(); } } catch (e) {}
 }
@@ -682,15 +727,11 @@ function viewHome() {
   h += `<div class="card plancard"><div class="plan-row"><span class="plan-name">${esc(me.label)}</span><span class="muted">${isTrial() ? t.trialLeft : t.todayLeft}: <b>${me.remaining}</b> / ${me.dailyLimit}</span></div>
         <div class="meter"><i style="width:${pct}%"></i></div>
         <div class="plan-row muted"><span>${t.maxQ}: ${me.maxQuestions}</span><span>${me.expiresAt ? t.expires + " " + longDate(me.expiresAt) : t.noExpiry}</span></div><button class="linkbtn" data-act="about" data-arg="offers" type="button" style="color:var(--teal);text-align:start;padding:0">${t.profAbout} ›</button></div>`;
-  h += `<h2 class="sec" style="margin-top:0">${t.quick}</h2><div class="grid2">
-    <button class="ac t1" data-act="create" data-arg="qcs" type="button"><span class="ico">${ICON.quiz}</span><b>${t.aQuiz}</b><small>${t.aQuizS}</small></button>
-    <button class="ac t2" data-act="create" data-arg="summary" type="button"><span class="ico">${ICON.sum}</span><b>${t.aSum}</b><small>${t.aSumS}</small></button>
-    <button class="ac t3" data-act="create" data-arg="memorize" type="button"><span class="ico">${ICON.mem}</span><b>${t.aMem}</b><small>${t.aMemS}</small></button>
-    <button class="ac t4" data-act="create" data-arg="review" type="button"><span class="ico">${ICON.rev}</span><b>${t.aRev}</b><small>${t.aRevS}</small></button></div>`;
-  h += `<h2 class="sec">${t.visualTitle}</h2><div class="grid2">
-    <button class="ac t6" data-act="create" data-arg="visual" type="button"><span class="ico">${ICON.vis}</span><b>${t.aVis}</b><small>${t.aVisS}</small></button>
-    <button class="ac t7" data-act="create" data-arg="stickynotes" type="button"><span class="ico">${ICON.note}</span><b>${t.aSticky}</b><small>${t.aStickyS}</small></button>
-    <button class="ac t8" data-act="create" data-arg="handwritten" type="button" style="grid-column:1/-1;min-height:0"><span class="ico">${ICON.pen}</span><b>${t.aHand}</b><small>${t.aHandS}</small></button></div>`;
+  h += `<h2 class="sec" style="margin-top:0">${t.toolsTitle}</h2><div class="grid2">
+    <button class="ac t2" data-act="create" data-arg="summary" type="button"><span class="ico">${ICON.sum}</span><b>${t.fSum}</b><small>${t.fSumS}</small></button>
+    <button class="ac t3" data-act="create" data-arg="stickynotes" type="button"><span class="ico">${ICON.note}</span><b>${t.fCards}</b><small>${t.fCardsS}</small></button>
+    <button class="ac t1" data-act="create" data-arg="qcs" type="button"><span class="ico">${ICON.quiz}</span><b>${t.fTests}</b><small>${t.fTestsS}</small></button>
+    <button class="ac t4" data-act="create" data-arg="handwritten" type="button"><span class="ico">${ICON.pen}</span><b>${t.fHand}</b><small>${t.fHandS}</small></button></div>`;
   h += `<h2 class="sec">${t.prog}</h2><div class="card">`;
   if (!st.count) h += `<p class="empty">${t.noRes}</p>`;
   else {
@@ -730,7 +771,7 @@ function viewLessons() {
 }
 
 function viewProfile() {
-  const t = tx(), ini = (me.student || "YT").trim().charAt(0).toUpperCase();
+  const t = tx(), ini = (me.student || "YT").trim().charAt(0).toUpperCase(), cg = contactGroup("support");
   return `<div class="card" style="text-align:center"><div class="avatar">${esc(ini)}</div><h1 class="hello" style="font-size:21px">${esc(me.student || "YES TEST")}</h1></div>
     <div class="card" style="margin-top:12px">
       <div class="kv"><span>${t.plan}</span><b>${esc(me.label)}</b></div>
@@ -740,9 +781,9 @@ function viewProfile() {
       <div class="kv"><span>${t.lang}</span><button class="btn ghost" data-act="lang" type="button">${t.toggle}</button></div></div>
     <div class="stack" style="margin-top:12px">
       <button class="btn big" data-act="about" data-arg="offers" type="button">${t.profAbout}</button>
-      ${contactUrl() ? `<a class="btn ghost big" data-wa="1" style="display:block;text-decoration:none;text-align:center" href="${esc(supportLink())}" target="_blank" rel="noopener">${t.supportBtn}</a>` : ""}
       <button class="btn ghost big" data-act="clearData" type="button">${t.clearData}</button>
       <button class="btn warn big" data-act="logout" type="button">${t.logout}</button></div>
+    ${cg ? `<div class="card" style="margin-top:12px"><b>${t.ctSupportTitle}</b>${cg}</div>` : ""}
     <p class="muted" style="margin-top:14px">${t.installTip}</p>`;
 }
 
@@ -810,8 +851,7 @@ function renderAbout() {
          : (loc(c.contact_text) ? `<p class="muted" style="margin-top:14px;text-align:center">${esc(loc(c.contact_text))}</p>` : "");
   const sp = c.support;
   if (sp && (loc(sp.title) || loc(sp.text))) {
-    h += `<div class="card" style="margin-top:16px"><b>${esc(loc(sp.title))}</b><p style="margin:.4em 0 .6em;white-space:pre-line">${esc(loc(sp.text))}</p>` +
-      (contactUrl() ? `<a class="btn big" data-wa="1" style="display:block;text-decoration:none;text-align:center" href="${esc(supportLink())}" target="_blank" rel="noopener">${t.supportBtn}</a>` : "") + `</div>`;
+    h += `<div class="card" style="margin-top:16px"><b>${esc(loc(sp.title))}</b><p style="margin:.4em 0 .6em;white-space:pre-line">${esc(loc(sp.text))}</p>` + contactGroup("support") + `</div>`;
   }
   $("aboutBody").innerHTML = h;
 }
@@ -963,11 +1003,12 @@ function openLesson(id) {
 }
 const MM_COLORS = ["#01707f", "#d46f00", "#7b4fc4", "#c43b5b", "#2e8b57", "#2a6fdb", "#a0522d", "#5b6b7a"];
 const NOTE_COLORS = ["#fff3a3", "#ffd6e0", "#cdeedd", "#cfe4ff", "#ffe0b8", "#e6d9ff"];
+const NOTE_BORDERS = ["#d4a90a", "#d46f8f", "#4a9e6a", "#5a86c9", "#d98a2b", "#8a63c9"];
 const NOTE_ROT = [-1.6, 1.2, -0.8, 1.8, -1.2, 0.9];
 
 function viewNotes(d) {
   const t = tx();
-  return `<div class="notes">${d.notes.map((n, i) => `<div class="note" style="background:${NOTE_COLORS[i % 6]};--r:${NOTE_ROT[i % 6]}deg"><h3>${esc(n.title)}</h3><ul>${n.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>${n.tip ? `<p class="tip">💡 <b>${t.tipLbl}:</b> ${esc(n.tip)}</p>` : ""}</div>`).join("")}</div>`;
+  return `<div class="notes">${d.notes.map((n, i) => `<div class="note" style="background:${NOTE_COLORS[i % 6]};--nc:${NOTE_BORDERS[i % 6]};--r:${NOTE_ROT[i % 6]}deg"><span class="nnum">${num(i + 1)}</span><h3>${esc(n.title)}</h3><ul class="pts">${n.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>${n.tip ? `<p class="tip">💡 <b>${t.tipLbl}:</b> ${esc(n.tip)}</p>` : ""}</div>`).join("")}</div>`;
 }
 function viewVisual(d) {
   const t = tx();
@@ -990,7 +1031,8 @@ function renderLesson() {
   else body = `<div class="md">${md(l.text || "")}</div>`;
   const actions =
     `<div class="qactions no-print"><button class="btn" data-act="copyLesson" id="copyL" type="button">${t.copy}</button><button class="btn ghost" data-act="printPage" type="button">${t.print}</button></div>`;
-  const textual = !["stickynotes", "visual"].includes(l.mode) && l.text;
+  // Handwritten notes keep their notebook look only: no visual-diagram prompt in this feature.
+  const textual = !["stickynotes", "visual", "handwritten"].includes(l.mode) && l.text;
   $("viewBody").innerHTML = body + actions + (textual ? gptBlock() : "") + sameSourceBar(l.mode) + `<p class="muted no-print" style="margin-top:12px">${t.checkNote}</p>`;
 }
 

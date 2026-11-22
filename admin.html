@@ -96,11 +96,11 @@
 <script>
 const WORKER_URL = "https://student-ai.idyascreative1605.workers.dev";
 const SITE_URL = "https://idyascreative1605-crypto.github.io/ai-student-prompts/";
-const MODE_LABEL = { qcs: "QCS", qcm: "QCM", summary: "تلخيص", memorize: "حفظ", review: "مراجعة", visual: "مخطط بصري", stickynotes: "ملاحظات لاصقة", handwritten: "بخط اليد" };
-const ALL_MODES = ["qcs", "qcm", "summary", "memorize", "review", "visual", "stickynotes", "handwritten"];
+const MODE_LABEL = { qcs: "اختبارات QCM/QCS (إجابة واحدة)", qcm: "اختبارات QCM/QCS (إجابات متعددة)", summary: "الملخص الفعّال", stickynotes: "البطاقات الذكية", handwritten: "ملخص بخط اليد" };
+const ALL_MODES = ["summary", "stickynotes", "qcs", "qcm", "handwritten"];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-let token = "", data = { plans: [], codes: [], today: "" }, lastErr = null;
+let token = "", data = { plans: [], codes: [], today: "", trial: {} }, lastErr = null;
 
 function toast(msg, err) {
   const t = $("toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : ""); t.hidden = false;
@@ -359,7 +359,7 @@ function renderContent() {
   h += `<div class="card"><b>نبذة عن التطبيق</b>${ta("بالعربية", "about.ar", c.about.ar, 4)}${ta("Français", "about.fr", c.about.fr, 4)}</div>`;
   h += `<div class="card"><b>المزايا</b><p class="muted">اكتب كل ميزة في سطر مستقل.</p>${ta("بالعربية", "features.ar", c.features.ar, 7)}${ta("Français", "features.fr", c.features.fr, 7)}</div>`;
   h += `<div class="card"><b>الاشتراكات (العروض)</b><p class="muted">تظهر للطالب في صفحة «الاشتراكات والمزايا». لا تنسَ كتابة الأسعار الفعلية.</p><div id="offersBox">${c.offers.map(offerEd).join("")}</div><div class="actions"><button class="btn sm ghost" data-do="addOffer" type="button">+ إضافة عرض</button><button class="btn sm" data-do="offersTemplate" type="button">تحميل قالب العروض (مجاني / 300 / 500 / 900 دج)</button></div></div>`;
-  h += `<div class="card"><b>التواصل للاشتراك</b><div class="grid" style="margin-top:8px">${inp("رابط واتساب (يبدأ بـ https://)", "contact_url", c.contact_url)}${inp("نص الزر (عربي)", "contact_text.ar", c.contact_text.ar)}${inp("Texte du bouton (FR)", "contact_text.fr", c.contact_text.fr)}</div><p class="muted">مثال الرابط: https://wa.me/213XXXXXXXXX</p>
+  h += `<div class="card"><b>التواصل للاشتراك وخدمة العملاء</b><div class="grid" style="margin-top:8px">${inp("رابط واتساب (يبدأ بـ https://)", "contact_url", c.contact_url)}${inp("رقم الهاتف (زر اتصال)", "contact_phone", c.contact_phone || "")}${inp("البريد الإلكتروني (زر مراسلة)", "contact_email", c.contact_email || "")}${inp("نص الزر (عربي)", "contact_text.ar", c.contact_text.ar)}${inp("Texte du bouton (FR)", "contact_text.fr", c.contact_text.fr)}</div><p class="muted">تظهر الهاتف والبريد وواتساب معاً للطالب في «ملفي» وصفحة الاشتراكات. الحقل المملوء فقط هو الذي يظهر، ولا يُخترع أي رقم أو بريد. مثال الرابط: https://wa.me/213XXXXXXXXX</p>
     <b style="display:block;margin-top:12px">خدمة العملاء (تظهر في صفحة الاشتراكات)</b>${ta("العنوان — عربي", "support.title.ar", (c.support || {title:{}}).title.ar || "", 1)}${ta("Titre — FR", "support.title.fr", (c.support || {title:{}}).title.fr || "", 1)}${ta("النص — عربي (ضع رقم واتساب فيه)", "support.text.ar", (c.support || {text:{}}).text.ar || "", 3)}${ta("Texte — FR", "support.text.fr", (c.support || {text:{}}).text.fr || "", 3)}</div>`;
   h += `<div class="card"><b>برومت المخطط البصري (يظهر تحت الملخص)</b><p class="muted">اكتب <b dir="ltr">{{SUMMARY}}</b> في المكان الذي سيُدرج فيه الملخص تلقائياً. وفي النص الافتراضي شريط التعريف السفلي (اسم التطبيق والرابط ورقم واتساب)، فعدّله هنا إن تغيّر أي منها.</p>
     ${ta("بالعربية", "prompts.infographic.ar", c.prompts.infographic.ar, 14)}${ta("Français", "prompts.infographic.fr", c.prompts.infographic.fr, 14)}</div>`;
@@ -375,7 +375,7 @@ function collectContent() {
       perks: { ar: f("perks.ar"), fr: f("perks.fr") }, highlight: el.querySelector('[data-f="highlight"]').checked };
   });
   return { about: { ar: g("about.ar"), fr: g("about.fr") }, features: { ar: g("features.ar"), fr: g("features.fr") }, offers,
-    contact_url: g("contact_url"), contact_text: { ar: g("contact_text.ar"), fr: g("contact_text.fr") },
+    contact_url: g("contact_url"), contact_phone: g("contact_phone"), contact_email: g("contact_email"), contact_text: { ar: g("contact_text.ar"), fr: g("contact_text.fr") },
     support: { title: { ar: g("support.title.ar"), fr: g("support.title.fr") }, text: { ar: g("support.text.ar"), fr: g("support.text.fr") } },
     prompts: { infographic: { ar: g("prompts.infographic.ar"), fr: g("prompts.infographic.fr") } } };
 }
@@ -415,9 +415,25 @@ function planCard(p, isNew) {
     <div class="actions"><button class="btn sm" data-do="savePlan" type="button">حفظ</button></div></div>`;
 }
 function renderPlans() {
-  $("plansTab").innerHTML = data.plans.map((p) => planCard(p, false)).join("") + planCard({}, true);
+  const t = data.trial || {};
+  const trialCard = `<div class="card" id="trialCard"><b>إعدادات التجربة المجانية</b>
+    <div class="grid" style="margin-top:8px">
+      <div><label>مدة التجربة (أيام)</label><input data-t="days" type="number" min="1" max="3650" value="${t.days ?? 3}"></div>
+      <div><label>عدد الطلبات الإجمالي المسموح</label><input data-t="requests" type="number" min="0" max="10000" value="${t.requests ?? 5}"></div>
+      <div><button class="btn orange" data-do="saveTrial" type="button">حفظ إعدادات التجربة</button></div>
+    </div><p class="muted">تُطبَّق فوراً على باقة التجربة (free): الرصيد إجمالي لا يتجدد يومياً، والمدة تبدأ من تاريخ التفعيل. تغيير الإعدادات لا يعدّل أكواداً أُنشئت سابقاً.</p></div>`;
+  $("plansTab").innerHTML = trialCard + data.plans.map((p) => planCard(p, false)).join("") + planCard({}, true);
 }
 $("plansTab").addEventListener("click", async (e) => {
+  const tb = e.target.closest('[data-do=saveTrial]');
+  if (tb) {
+    const root = $("trialCard"), g = (k) => root.querySelector(`[data-t=${k}]`).value;
+    const days = parseInt(g("days"), 10), requests = parseInt(g("requests"), 10);
+    if (!(days >= 1 && days <= 3650) || !(requests >= 0 && requests <= 10000)) return toast("قيم التجربة غير صالحة", true);
+    tb.disabled = true; const d = await api("admin_save_trial", { days, requests }); tb.disabled = false;
+    if (d) { toast("تم حفظ إعدادات التجربة"); refresh(); }
+    return;
+  }
   const b = e.target.closest('[data-do=savePlan]'); if (!b) return;
   const card = b.closest("[data-plan]"), g = (f) => { const el = card.querySelector(`[data-f=${f}]`); return el ? el.value : undefined; };
   const name = card.dataset.plan || g("name");
