@@ -51,6 +51,8 @@
   .fchips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; } .fchip { padding: 3px 13px; border-radius: 99px; border: 1.5px solid var(--line); background: #fff; font-size: 14px; } .fchip.on { background: var(--teal); color: #fff; border-color: var(--teal); }
   .formula { direction: ltr; background: #f3f7f8; border: 1px dashed var(--line); border-radius: 8px; padding: 8px 10px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; overflow-x: auto; white-space: nowrap; }
   details summary { cursor: pointer; color: var(--teal); font-size: 14px; margin-top: 8px; }
+  .bar { height: 7px; background: #e5f0f1; border-radius: 99px; overflow: hidden; margin-top: 3px; } .bar i { display: block; height: 100%; background: var(--teal); border-radius: 99px; }
+  .kpi-note { font-size: 12px; color: var(--muted); display: block; }
 </style>
 </head>
 <body>
@@ -66,7 +68,7 @@
   </section>
 
   <section id="panel" hidden>
-    <div class="tabs"><button class="tab on" data-tab="codes" type="button">الأكواد</button><button class="tab" data-tab="users" type="button">الجدول</button><button class="tab" data-tab="plans" type="button">الباقات</button><button class="tab" data-tab="content" type="button">المحتوى</button></div>
+    <div class="tabs"><button class="tab on" data-tab="codes" type="button">الأكواد</button><button class="tab" data-tab="users" type="button">الجدول</button><button class="tab" data-tab="plans" type="button">الباقات</button><button class="tab" data-tab="content" type="button">المحتوى</button><button class="tab" data-tab="analytics" type="button">إحصائيات Gemini</button></div>
 
     <div id="codesTab">
       <div class="card">
@@ -89,6 +91,7 @@
     <div id="usersTab" hidden></div>
     <div id="plansTab" hidden></div>
     <div id="contentTab" hidden></div>
+    <div id="analyticsTab" hidden></div>
   </section>
 </div>
 <div class="toast" id="toast" hidden></div>
@@ -101,6 +104,16 @@ const ALL_MODES = ["summary", "stickynotes", "qcs", "qcm", "handwritten"];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 let token = "", data = { plans: [], codes: [], today: "", trial: {} }, lastErr = null;
+let analytics = null, analyticsLoaded = false;
+let analyticsScope = "features";
+const analyticsDetail = { students: null, plans: null, timeseries: null };
+const analyticsPages = { students: 0, plans: 0, timeseries: 0 };
+const ANALYTICS_PAGE_SIZE = 50;
+const af = { preset: "last7", from: "", to: "", feature: "all", splitQuiz: false, code: "", student: "", plan: "", model: "" };
+const AF_PRESETS = [["today", "اليوم"], ["last7", "آخر 7 أيام"], ["last30", "آخر 30 يوماً"], ["month", "الشهر"], ["custom", "مخصص"], ["all", "الكل"]];
+const AF_FEATURES = [["all", "كل الميزات"], ["summary", "الملخص الفعّال"], ["quiz", "Quiz (QCM+QCS)"], ["qcm", "QCM فقط"], ["qcs", "QCS فقط"], ["stickynotes", "البطاقات الذكية"], ["handwritten", "ملخص بخط اليد"]];
+const AF_SCOPES = [["features", "الميزات"], ["students", "الطلاب/الأكواد"], ["plans", "الباقات"], ["timeseries", "السلسلة الزمنية"]];
+const AF_LABEL = { summary: "الملخص الفعّال", quiz: "Quiz (QCM+QCS)", qcm: "QCM", qcs: "QCS", stickynotes: "البطاقات الذكية", handwritten: "ملخص بخط اليد" };
 
 function toast(msg, err) {
   const t = $("toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : ""); t.hidden = false;
@@ -139,8 +152,177 @@ $("tok").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); 
 $("logout").onclick = () => { try { sessionStorage.removeItem("yt_admin"); } catch (e) {} location.reload(); };
 document.querySelectorAll(".tab").forEach((b) => b.onclick = () => {
   document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === b));
-  $("codesTab").hidden = b.dataset.tab !== "codes"; $("usersTab").hidden = b.dataset.tab !== "users"; $("plansTab").hidden = b.dataset.tab !== "plans"; $("contentTab").hidden = b.dataset.tab !== "content";
+  $("codesTab").hidden = b.dataset.tab !== "codes"; $("usersTab").hidden = b.dataset.tab !== "users"; $("plansTab").hidden = b.dataset.tab !== "plans"; $("contentTab").hidden = b.dataset.tab !== "content"; $("analyticsTab").hidden = b.dataset.tab !== "analytics";
   if (b.dataset.tab === "content" && !cdata) loadContentAdmin();
+  if (b.dataset.tab === "analytics") { if (!analytics) renderAnalytics(); if (!analyticsLoaded) loadAnalytics(); }
+});
+
+/* ---------- Gemini analytics (read-only, phase 1) ---------- */
+const afNum = (v) => new Intl.NumberFormat("en-US").format(v == null || v === "" ? 0 : Number(v));
+const afMoney = (v, cur) => (v == null || v === "") ? "—" : new Intl.NumberFormat("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 6 }).format(Number(v)) + " " + cur;
+
+function analyticsControls() {
+  const presets = AF_PRESETS.map(([v, l]) => `<button type="button" class="fchip ${af.preset === v ? "on" : ""}" data-af="preset" data-arg="${v}">${l}</button>`).join("");
+  const feats = AF_FEATURES.map(([v, l]) => `<option value="${v}" ${af.feature === v ? "selected" : ""}>${l}</option>`).join("");
+  const plans = `<option value="">كل الباقات</option>` + data.plans.map((p) => `<option value="${esc(p.name)}" ${af.plan === p.name ? "selected" : ""}>${esc(p.label)} (${esc(p.name)})</option>`).join("");
+  return `<div class="card">
+    <b>إحصائيات استهلاك Gemini</b>
+    <div class="fchips">${presets}</div>
+    <div class="grid" style="margin-top:10px" id="afCustom" ${af.preset === "custom" ? "" : "hidden"}>
+      <div><label>من</label><input type="date" data-af="from" value="${esc(af.from)}"></div>
+      <div><label>إلى</label><input type="date" data-af="to" value="${esc(af.to)}"></div>
+    </div>
+    <div class="grid" style="margin-top:8px">
+      <div><label>الميزة</label><select data-af="feature">${feats}</select></div>
+      <div><label>الباقة</label><select data-af="plan">${plans}</select></div>
+      <div><label>الكود</label><input data-af="code" dir="ltr" value="${esc(af.code)}" placeholder="YT-...."></div>
+      <div><label>الطالب</label><input data-af="student" value="${esc(af.student)}" placeholder="اسم أو جزء منه"></div>
+      <div><label>النموذج</label><input data-af="model" dir="ltr" value="${esc(af.model)}" placeholder="gemini-..."></div>
+      <div><label>عرض QCM/QCS</label><label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:0"><input type="checkbox" data-af="splitQuiz" style="width:auto" ${af.splitQuiz ? "checked" : ""}> مفصل</label></div>
+      <div><button class="btn" id="afLoad" type="button">تحديث</button></div>
+    </div>
+    <p class="muted" style="margin:8px 0 0">التواريخ تُحسب بتوقيت الجزائر (+1). فلتر النموذج يعرض محاولات النموذج المطابق؛ الطلب الذي استخدم Fallback يُعد مرة واحدة.</p>
+  </div>`;
+}
+
+function analyticsKpis() {
+  const o = (analytics && analytics.overview) || {};
+  const fxNote = analytics && analytics.fx ? "آخر fx: " + esc(analytics.fx.updated_at) : "لا يوجد fx محفوظ";
+  const cards = [
+    ["طلبات Gemini الفريدة", afNum(o.unique_requests), "COUNT(DISTINCT request_key)"],
+    ["محاولات HTTP", afNum(o.http_attempts), "من أصل " + afNum(o.attempts_all) + " محاولة كلية"],
+    ["Input Tokens", afNum(o.input_tokens), "prompt + tool_use"],
+    ["Output Tokens", afNum(o.output_tokens), "billable output"],
+    ["منها تفكير", afNum(o.thinking_tokens), "تشخيصي فقط"],
+    ["تكلفة معروفة USD", afMoney(o.known_cost_usd, "USD"), "NULL ليست صفراً"],
+    ["تكلفة محفوظة DZD", afMoney(o.known_cost_dzd, "DZD"), fxNote],
+    ["عمليات غير مسعّرة", afNum(o.unpriced_attempts), "تحتاج fiche/fx"],
+    ["بلا FX تاريخي", afNum(o.unconverted_attempts), "تكلفة > 0 بدون fx"],
+    ["محاولات HTTP فاشلة", afNum(o.http_failed_attempts), "ليست فشلاً نهائياً"],
+    ["نجاح نهائي مجهول", afNum(o.final_unknown_requests), "final_success غير مفعّل"],
+    ["بيانات متعارضة", afNum(o.conflict_requests), "خصائص طلب مختلفة"],
+    ["طلبات متعددة النماذج", afNum(o.model_multi_requests), "retry / fallback"],
+  ];
+  return `<div class="sums">` + cards.map(([t, v, n]) => `<div class="card"><span class="kpi-note">${t}</span><b dir="ltr">${v}</b><span class="kpi-note">${n}</span></div>`).join("") + `</div>`;
+}
+
+function analyticsTable() {
+  const rows = (analytics && analytics.features) || [];
+  if (!rows.length) return '<div class="card muted">لا توجد بيانات مطابقة للفلاتر.</div>';
+  const max = Math.max(1, ...rows.map((r) => Number(r.known_cost_usd) || 0));
+  return `<div class="card"><b>الاستهلاك حسب الميزة</b><div class="twrap"><table class="ut">
+    <tr><th>الميزة</th><th>طلبات فريدة</th><th>محاولات HTTP</th><th>Input</th><th>Output</th><th>تفكير</th><th>تكلفة USD</th><th>متوسط/طلب مسعّر</th><th>مسعّرة كلياً</th><th>مسعّرة جزئياً</th><th>غير مسعّرة</th></tr>
+    ${rows.map((r) => {
+      const c = Number(r.known_cost_usd) || 0;
+      const w = Math.max(0, Math.min(100, (c / max) * 100));
+      return `<tr><td>${esc(AF_LABEL[r.feature] || r.feature)}</td><td class="n">${afNum(r.unique_requests)}</td><td class="n">${afNum(r.http_attempts)}</td><td class="n">${afNum(r.input_tokens)}</td><td class="n">${afNum(r.output_tokens)}</td><td class="n">${afNum(r.thinking_tokens)}</td><td class="n" dir="ltr">${afMoney(r.known_cost_usd, "USD")}<div class="bar"><i style="width:${w}%"></i></div></td><td class="n" dir="ltr">${afMoney(r.avg_cost_per_fully_priced_request, "USD")}</td><td class="n">${afNum(r.fully_priced_requests)}</td><td class="n">${afNum(r.partially_priced_requests)}</td><td class="n">${afNum(r.unpriced_attempts)}</td></tr>`;
+    }).join("")}
+  </table></div></div>`;
+}
+
+function analyticsScopeBar() {
+  return `<div class="fchips">` + AF_SCOPES.map(([v, l]) => `<button type="button" class="fchip ${analyticsScope === v ? "on" : ""}" data-analytics-scope="${v}">${l}</button>`).join("") + `</div>`;
+}
+
+function analyticsPager(scope, d) {
+  const page = analyticsPages[scope] || 0;
+  const total = Number(d && d.total) || 0;
+  const rows = (d && d.rows) ? d.rows.length : 0;
+  const from = total ? (page * ANALYTICS_PAGE_SIZE + 1) : 0;
+  const to = page * ANALYTICS_PAGE_SIZE + rows;
+  return `<div class="actions" style="align-items:center">
+    <button type="button" class="btn sm ghost" data-analytics-page="prev" ${page > 0 ? "" : "disabled"}>السابق</button>
+    <span class="muted">${from}–${to} من ${afNum(total)} · صفحة ${page + 1}</span>
+    <button type="button" class="btn sm ghost" data-analytics-page="next" ${d && d.has_more ? "" : "disabled"}>التالي</button>
+  </div>`;
+}
+
+function analyticsStudentsTable(rows) {
+  return `<div class="card"><b>الاستهلاك حسب الطالب/الكود</b><div class="twrap"><table class="ut">
+    <tr><th>الكود</th><th>الطالب</th><th>الباقة</th><th>الميزة</th><th>طلبات فريدة</th><th>محاولات HTTP</th><th>Input</th><th>Output</th><th>تكلفة USD</th><th>تكلفة DZD</th><th>متوسط/طلب مسعّر</th><th>مسعّرة كلياً</th><th>مسعّرة جزئياً</th><th>غير مسعّرة (طلبات)</th><th>محاولات غير مسعّرة</th><th>بلا FX</th></tr>
+    ${rows.map((r) => `<tr><td dir="ltr">${esc(r.code || "—")}</td><td>${esc(r.student || "—")}</td><td>${esc(r.plan || "—")}</td><td>${esc(AF_LABEL[r.feature] || r.feature || "—")}</td><td class="n">${afNum(r.unique_requests)}</td><td class="n">${afNum(r.http_attempts)}</td><td class="n">${afNum(r.input_tokens)}</td><td class="n">${afNum(r.output_tokens)}</td><td class="n" dir="ltr">${afMoney(r.known_cost_usd, "USD")}</td><td class="n" dir="ltr">${afMoney(r.known_cost_dzd, "DZD")}</td><td class="n" dir="ltr">${afMoney(r.avg_cost_per_fully_priced_request, "USD")}</td><td class="n">${afNum(r.fully_priced_requests)}</td><td class="n">${afNum(r.partially_priced_requests)}</td><td class="n">${afNum(r.unpriced_requests)}</td><td class="n">${afNum(r.unpriced_attempts)}</td><td class="n">${afNum(r.unconverted_attempts)}</td></tr>`).join("")}
+  </table></div></div>`;
+}
+
+function analyticsPlansTable(rows) {
+  return `<div class="card"><b>الاستهلاك حسب الباقة</b><div class="twrap"><table class="ut">
+    <tr><th>الباقة</th><th>الميزة</th><th>طلبات فريدة</th><th>محاولات HTTP</th><th>Input</th><th>Output</th><th>تكلفة USD</th><th>تكلفة DZD</th><th>متوسط/طلب مسعّر</th><th>مسعّرة كلياً</th><th>مسعّرة جزئياً</th><th>غير مسعّرة (طلبات)</th><th>محاولات غير مسعّرة</th><th>بلا FX</th></tr>
+    ${rows.map((r) => `<tr><td>${esc(r.plan || "—")}</td><td>${esc(AF_LABEL[r.feature] || r.feature || "—")}</td><td class="n">${afNum(r.unique_requests)}</td><td class="n">${afNum(r.http_attempts)}</td><td class="n">${afNum(r.input_tokens)}</td><td class="n">${afNum(r.output_tokens)}</td><td class="n" dir="ltr">${afMoney(r.known_cost_usd, "USD")}</td><td class="n" dir="ltr">${afMoney(r.known_cost_dzd, "DZD")}</td><td class="n" dir="ltr">${afMoney(r.avg_cost_per_fully_priced_request, "USD")}</td><td class="n">${afNum(r.fully_priced_requests)}</td><td class="n">${afNum(r.partially_priced_requests)}</td><td class="n">${afNum(r.unpriced_requests)}</td><td class="n">${afNum(r.unpriced_attempts)}</td><td class="n">${afNum(r.unconverted_attempts)}</td></tr>`).join("")}
+  </table></div></div>`;
+}
+
+function analyticsTimeseriesTable(rows) {
+  return `<div class="card"><b>السلسلة الزمنية</b><div class="twrap"><table class="ut">
+    <tr><th>اليوم</th><th>الميزة</th><th>طلبات فريدة</th><th>محاولات HTTP</th><th>Input</th><th>Output</th><th>تكلفة USD</th><th>تكلفة DZD</th><th>محاولات غير مسعّرة</th><th>بلا FX</th></tr>
+    ${rows.map((r) => `<tr><td dir="ltr">${esc(r.day || "—")}</td><td>${esc(AF_LABEL[r.feature] || r.feature || "—")}</td><td class="n">${afNum(r.unique_requests)}</td><td class="n">${afNum(r.http_attempts)}</td><td class="n">${afNum(r.input_tokens)}</td><td class="n">${afNum(r.output_tokens)}</td><td class="n" dir="ltr">${afMoney(r.known_cost_usd, "USD")}</td><td class="n" dir="ltr">${afMoney(r.known_cost_dzd, "DZD")}</td><td class="n">${afNum(r.unpriced_attempts)}</td><td class="n">${afNum(r.unconverted_attempts)}</td></tr>`).join("")}
+  </table></div></div>`;
+}
+
+function analyticsDetailTable() {
+  if (analyticsScope === "features") return analyticsTable();
+  const d = analyticsDetail[analyticsScope];
+  if (!d) return '<div class="card muted">جارٍ تحميل التفاصيل…</div>';
+  const rows = d.rows || [];
+  if (!rows.length) return '<div class="card muted">لا توجد بيانات مطابقة للفلاتر.</div>' + analyticsPager(analyticsScope, d);
+  const table = analyticsScope === "students" ? analyticsStudentsTable(rows)
+    : analyticsScope === "plans" ? analyticsPlansTable(rows)
+    : analyticsTimeseriesTable(rows);
+  return table + analyticsPager(analyticsScope, d);
+}
+
+function renderAnalytics() {
+  const box = $("analyticsTab");
+  if (!box) return;
+  box.innerHTML = analyticsControls() + (analytics ? analyticsKpis() + analyticsScopeBar() + analyticsDetailTable() : '<div class="card muted">جارٍ تحميل الإحصائيات…</div>');
+}
+
+async function loadAnalytics() {
+  renderAnalytics();
+  const btn = $("afLoad"); if (btn) btn.disabled = true;
+  const d = await api("admin_cost_analytics", { filters: af });
+  if (!d) { renderAnalytics(); return; }
+  analytics = d; analyticsLoaded = true;
+  analyticsDetail.students = analyticsDetail.plans = analyticsDetail.timeseries = null;
+  analyticsPages.students = analyticsPages.plans = analyticsPages.timeseries = 0;
+  if (analyticsScope === "features") renderAnalytics();
+  else await loadAnalyticsScope(analyticsScope, 0, true);
+}
+
+async function loadAnalyticsScope(scope, page, skipRender) {
+  if (!skipRender) renderAnalytics();
+  const d = await api("admin_cost_analytics", { filters: af, scope, limit: ANALYTICS_PAGE_SIZE, offset: page * ANALYTICS_PAGE_SIZE });
+  if (!d) { renderAnalytics(); return; }
+  analyticsDetail[scope] = d;
+  analyticsPages[scope] = page;
+  renderAnalytics();
+}
+
+$("analyticsTab").addEventListener("click", async (e) => {
+  const preset = e.target.closest('[data-af="preset"]');
+  if (preset) { af.preset = preset.dataset.arg; await loadAnalytics(); return; }
+  const scopeBtn = e.target.closest("[data-analytics-scope]");
+  if (scopeBtn) {
+    analyticsScope = scopeBtn.dataset.analyticsScope;
+    if (analyticsScope !== "features" && !analyticsDetail[analyticsScope]) await loadAnalyticsScope(analyticsScope, 0);
+    else renderAnalytics();
+    return;
+  }
+  const pageBtn = e.target.closest("[data-analytics-page]");
+  if (pageBtn) {
+    const scope = analyticsScope;
+    const cur = analyticsPages[scope] || 0;
+    const next = pageBtn.dataset.analyticsPage === "next" ? cur + 1 : Math.max(0, cur - 1);
+    if (next !== cur) await loadAnalyticsScope(scope, next);
+    return;
+  }
+  if (e.target.closest("#afLoad")) await loadAnalytics();
+});
+$("analyticsTab").addEventListener("change", async (e) => {
+  const el = e.target.closest("[data-af]");
+  if (!el || el.dataset.af === "preset") return;
+  const k = el.dataset.af;
+  af[k] = (k === "splitQuiz") ? !!el.checked : el.value;
+  await loadAnalytics();
 });
 
 const planLabel = (n) => { const p = data.plans.find((x) => x.name === n); return p ? p.label : n; };
@@ -401,6 +583,9 @@ $("contentTab").addEventListener("click", async (e) => {
 /* ---------- plans ---------- */
 function planCard(p, isNew) {
   const modes = isNew ? ["summary", "qcm", "qcs"] : String(p.modes || "").split(",");
+  const dayOptions = [[2, "يومان"], [7, "أسبوع"], [14, "أسبوعان"], [21, "3 أسابيع"], [30, "شهر"]];
+  const daysVal = isNew ? 30 : (p.days ?? "");
+  const dayPreset = dayOptions.find(([d]) => String(d) === String(daysVal));
   return `<div class="card" data-plan="${esc(p.name || "")}">
     <div class="row"><b>${isNew ? "باقة جديدة" : esc(p.label) + " · " + esc(p.name) + (p.quota_type === "total" ? " (تجربة)" : "")}</b></div>
     <div class="grid" style="margin-top:8px">
@@ -410,7 +595,10 @@ function planCard(p, isNew) {
       <div><label>عدد مرات الاستخدام</label><input data-f="daily_limit" type="number" min="0" max="1000" value="${p.daily_limit ?? 5}"></div>
       <div><label>نوع الرصيد</label><select data-f="quota_type"><option value="daily" ${p.quota_type !== "total" ? "selected" : ""}>يومي (يتجدد كل يوم)</option><option value="total" ${p.quota_type === "total" ? "selected" : ""}>إجمالي (تجربة مرة واحدة)</option></select></div>
       <div><label>أقصى حجم ملف (ميغا)</label><input data-f="max_file_mb" type="number" min="1" max="20" value="${p.max_file_mb ?? 5}"></div>
+      <div><label>مدة الباقة (أيام)</label><input data-f="days" type="number" min="1" max="3650" value="${daysVal}" placeholder="مثال: 30"></div>
+      <div><label>مدة جاهزة</label><select data-days-preset><option value="">مخصص / غير محدد</option>${dayOptions.map(([d, l]) => `<option value="${d}" ${dayPreset && dayPreset[0] === d ? "selected" : ""}>${l} (${d} يوم)</option>`).join("")}</select></div>
     </div>
+    <p class="muted" style="margin:6px 0 0">تُستخدم مدة الباقة عند التسجيل الذاتي أو إنشاء كود بدون تحديد مدة. لا تغيّر تواريخ الأكواد الحالية.</p>
     <div class="modes" style="margin-top:10px">${ALL_MODES.map((m) => `<label><input type="checkbox" data-m="${m}" ${modes.includes(m) ? "checked" : ""}>${MODE_LABEL[m]}</label>`).join("")}</div>
     <div class="actions"><button class="btn sm" data-do="savePlan" type="button">حفظ</button></div></div>`;
 }
@@ -424,6 +612,19 @@ function renderPlans() {
     </div><p class="muted">تُطبَّق فوراً على باقة التجربة (free): الرصيد إجمالي لا يتجدد يومياً، والمدة تبدأ من تاريخ التفعيل. تغيير الإعدادات لا يعدّل أكواداً أُنشئت سابقاً.</p></div>`;
   $("plansTab").innerHTML = trialCard + data.plans.map((p) => planCard(p, false)).join("") + planCard({}, true);
 }
+$("plansTab").addEventListener("change", (e) => {
+  const sel = e.target.closest("[data-days-preset]"); if (!sel) return;
+  const card = sel.closest("[data-plan]"), inp = card && card.querySelector('[data-f="days"]');
+  if (inp && sel.value !== "") inp.value = sel.value;
+});
+$("plansTab").addEventListener("input", (e) => {
+  const inp = e.target.closest('[data-f="days"]'); if (!inp) return;
+  const card = inp.closest("[data-plan]"), sel = card && card.querySelector("[data-days-preset]");
+  if (!sel) return;
+  const v = String(inp.value).trim();
+  const match = [...sel.options].find((o) => o.value !== "" && o.value === v);
+  sel.value = match ? match.value : "";
+});
 $("plansTab").addEventListener("click", async (e) => {
   const tb = e.target.closest('[data-do=saveTrial]');
   if (tb) {
@@ -437,8 +638,14 @@ $("plansTab").addEventListener("click", async (e) => {
   const b = e.target.closest('[data-do=savePlan]'); if (!b) return;
   const card = b.closest("[data-plan]"), g = (f) => { const el = card.querySelector(`[data-f=${f}]`); return el ? el.value : undefined; };
   const name = card.dataset.plan || g("name");
+  const daysRaw = String(g("days") ?? "").trim();
+  let days;
+  if (daysRaw !== "") {
+    days = parseInt(daysRaw, 10);
+    if (!(days >= 1 && days <= 3650)) return toast("مدة الباقة يجب أن تكون بين 1 و3650 يوماً", true);
+  }
   const modes = [...card.querySelectorAll("[data-m]")].filter((x) => x.checked).map((x) => x.dataset.m).join(",");
-  const d = await api("admin_save_plan", { plan: { name, label: g("label"), max_questions: g("max_questions"), daily_limit: g("daily_limit"), quota_type: g("quota_type"), max_file_mb: g("max_file_mb"), modes } });
+  const d = await api("admin_save_plan", { plan: { name, label: g("label"), max_questions: g("max_questions"), daily_limit: g("daily_limit"), quota_type: g("quota_type"), max_file_mb: g("max_file_mb"), modes, days } });
   if (d) { toast("تم حفظ الباقة"); refresh(); }
 });
 
