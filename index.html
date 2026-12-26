@@ -259,6 +259,20 @@
   .contact-opt[disabled] { opacity: .55; cursor: not-allowed; }
   @media (max-width: 380px) { .contact-grid { grid-template-columns: 1fr; } .contact-opt { flex-direction: row; justify-content: flex-start; text-align: start; padding: 10px 12px; } }
 
+  /* daily review, flashcards, exam navigator */
+  .today { display: grid; gap: 10px; margin-bottom: 18px; }
+  .offline { background: #fff4d9; border: 1px solid #f0d28a; color: #6b4a00; border-radius: 12px; padding: 9px 13px; margin-bottom: 14px; font-size: 14px; }
+  .flip { display: block; width: 100%; min-height: 300px; text-align: start; background: #fff; border: 1px solid var(--line); border-top: 6px solid var(--teal); border-radius: 16px; padding: 20px 18px; margin: 14px 0; }
+  .flip.front { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; }
+  .flip h3 { font-size: 22px; line-height: 1.4; overflow-wrap: anywhere; } .flip.back h3 { font-size: 18px; color: var(--teal); margin-bottom: 8px; }
+  .flip ul { margin: 0; padding-inline-start: 1.2em; } .flip li { margin: .35em 0; overflow-wrap: anywhere; }
+  .flip .tip { margin-top: 12px; background: #fff6d6; border-radius: 10px; padding: 8px 11px; font-size: 15px; }
+  .rate { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .qnav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+  .qnav button { position: relative; width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font-size: 14px; font-weight: 700; }
+  .qnav button.ans { background: #d3f0ef; border-color: var(--teal); } .qnav button.cur { outline: 3px solid var(--navy); outline-offset: 1px; }
+  .qnav button.flag::after { content: ""; position: absolute; top: -4px; inset-inline-end: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--orange2); border: 2px solid #fff; }
+
   @media print {
     body { background: #fff; } .app, .splash, #createSheet, .sheet-head, .qactions, .no-print { display: none !important; }
     .sheet { position: static; overflow: visible; } .sheet-body { padding: 0; }
@@ -393,6 +407,8 @@
   </div>
 </section>
 
+<input type="file" id="fBackup" accept=".json,application/json" hidden>
+
 <section id="aboutSheet" class="sheet" hidden>
   <div class="sheet-inner">
     <div class="sheet-head"><button class="back" data-act="closeAbout" type="button" data-i="back"></button><h2 data-i="aboutTitle"></h2></div>
@@ -444,7 +460,14 @@ const T = {
     score: "نتيجتك", lvl1: "ممتاز، فهمك للمادة قوي.", lvl2: "جيد، بقيت نقاط بسيطة.", lvl3: "متوسط، راجع النقاط الضعيفة أدناه.", lvl4: "تحتاج إلى مراجعة أعمق للدرس.",
     timeUp: "انتهى الوقت.", byTopic: "فهمك حسب المحور", toReview: "للمراجعة", yourAns: "إجابتك", goodAns: "الصحيح", noAns: "بدون إجابة",
     retry: "أعد الأسئلة التي أخطأت فيها", again: "أعد الاختبار", done: "تم", exitConfirm: "الخروج من الاختبار؟ سيضيع تقدمك فيه.",
-    copy: "نسخ", copied: "تم النسخ", print: "طباعة", checkNote: "راجع الإجابات مع درسك قبل الاعتماد عليها."
+    copy: "نسخ", copied: "تم النسخ", print: "طباعة", checkNote: "راجع الإجابات مع درسك قبل الاعتماد عليها.",
+    todayTitle: "مراجعة اليوم", bankTitle: "بنك الأخطاء", bankSub: "{n} سؤال أخطأت فيه", bankHint: "يخرج السؤال من البنك بعد إجابتين صحيحتين. لا يستهلك رصيدك.", bankGo: "تدرّب",
+    dueTitle: "بطاقات للمراجعة", dueSub: "{n} بطاقة مستحقة اليوم", dueGo: "راجع",
+    studyGo: "ابدأ المراجعة التفاعلية", flipHint: "حاول أن تتذكر، ثم اضغط لقلب البطاقة", cardN: "بطاقة {a} من {b}", forgot: "نسيتها", knew: "تذكرتها", studyDone: "أنهيت المراجعة", studyDoneSub: "تذكرت {a} من {b} من أول مرة. ستعود كل بطاقة في موعدها المناسب.",
+    offline: "أنت غير متصل بالإنترنت. دروسك واختباراتك المحفوظة متاحة، أما الإنشاء الجديد فيحتاج إلى اتصال.", offBadge: "بدون اتصال",
+    prev: "السابق", flagQ: "علّم للمراجعة", unflagQ: "أزل العلامة", finishEx: "إنهاء الامتحان", finishConfirm: "أسئلة بلا إجابة: {a}، أسئلة معلّمة: {b}. إنهاء الامتحان؟",
+    lastTry: "آخر نتيجة {p}%", bestTry: "الأفضل {p}%", delConfirm: "حذف «{n}» نهائياً؟",
+    exportLib: "تنزيل نسخة احتياطية", importLib: "استعادة نسخة احتياطية", importOk: "تمت الاستعادة: {n} عنصر جديد.", importBad: "هذا الملف ليس نسخة احتياطية صالحة."
   },
   fr: {
     dir: "ltr", toggle: "العربية",
@@ -479,7 +502,14 @@ const T = {
     score: "Votre score", lvl1: "Excellent, vous maîtrisez bien le cours.", lvl2: "Bien, quelques points à consolider.", lvl3: "Moyen, revoyez les points faibles ci-dessous.", lvl4: "Une révision plus approfondie est nécessaire.",
     timeUp: "Temps écoulé.", byTopic: "Compréhension par thème", toReview: "À revoir", yourAns: "Votre réponse", goodAns: "Bonne réponse", noAns: "Sans réponse",
     retry: "Refaire les questions ratées", again: "Refaire le quiz", done: "Terminé", exitConfirm: "Quitter le quiz ? Votre progression sera perdue.",
-    copy: "Copier", copied: "Copié", print: "Imprimer", checkNote: "Vérifiez les réponses avec votre cours avant de vous y fier."
+    copy: "Copier", copied: "Copié", print: "Imprimer", checkNote: "Vérifiez les réponses avec votre cours avant de vous y fier.",
+    todayTitle: "Révision du jour", bankTitle: "Banque d’erreurs", bankSub: "Questions ratées : {n}", bankHint: "Une question quitte la banque après deux bonnes réponses. Sans consommer de crédit.", bankGo: "S’entraîner",
+    dueTitle: "Cartes à revoir", dueSub: "À revoir aujourd’hui : {n}", dueGo: "Réviser",
+    studyGo: "Lancer la révision interactive", flipHint: "Essayez de vous rappeler, puis touchez pour retourner", cardN: "Carte {a} sur {b}", forgot: "Oubliée", knew: "Je savais", studyDone: "Révision terminée", studyDoneSub: "{a} sur {b} retenues du premier coup. Chaque carte reviendra au bon moment.",
+    offline: "Vous êtes hors ligne. Vos cours et quiz enregistrés restent disponibles ; une nouvelle création nécessite une connexion.", offBadge: "Hors ligne",
+    prev: "Précédent", flagQ: "Marquer à revoir", unflagQ: "Retirer la marque", finishEx: "Terminer l’examen", finishConfirm: "Sans réponse : {a}, marquées : {b}. Terminer l’examen ?",
+    lastTry: "Dernier {p}%", bestTry: "Meilleur {p}%", delConfirm: "Supprimer « {n} » définitivement ?",
+    exportLib: "Télécharger une sauvegarde", importLib: "Restaurer une sauvegarde", importOk: "Restauration terminée : {n} nouveaux éléments.", importBad: "Ce fichier n’est pas une sauvegarde valide."
   }
 };
 
@@ -508,18 +538,113 @@ function dateStr(ts) { return new Date(ts).toLocaleDateString(lang === "ar" ? "a
 function longDate(s) { return new Date(s + "T00:00:00").toLocaleDateString(lang === "ar" ? "ar-u-nu-latn" : "fr-FR", { day: "numeric", month: "long", year: "numeric" }); }
 
 /* ---- local library (stored per access code, on this device only) ---- */
-const emptyLib = () => ({ quizzes: [], lessons: [], results: [] });
+const emptyLib = () => ({ quizzes: [], lessons: [], results: [], mistakes: [] });
 function libKey() { return "yt_lib:" + String(safeGet("yt_code") || "").toUpperCase(); }
 function loadLib() {
   if (!safeGet("yt_code")) return emptyLib();
-  try { const o = JSON.parse(safeGet(libKey()) || "{}"); return { quizzes: o.quizzes || [], lessons: (o.lessons || []).filter((l) => l.mode !== "mindmap"), results: o.results || [] }; }
+  try { const o = JSON.parse(safeGet(libKey()) || "{}"); return { quizzes: o.quizzes || [], lessons: (o.lessons || []).filter((l) => l.mode !== "mindmap"), results: o.results || [], mistakes: o.mistakes || [] }; }
   catch (e) { return emptyLib(); }
 }
 let lib = emptyLib();
 function saveLib() {
   if (!safeGet("yt_code")) return;
-  lib.quizzes = lib.quizzes.slice(0, 40); lib.lessons = lib.lessons.slice(0, 40); lib.results = lib.results.slice(0, 60);
+  lib.quizzes = lib.quizzes.slice(0, 40); lib.lessons = lib.lessons.slice(0, 40); lib.results = lib.results.slice(0, 60); lib.mistakes = lib.mistakes.slice(0, 150);
   safeSet(libKey(), JSON.stringify(lib));
+}
+
+/* ---- mistakes bank: a question leaves it after two correct answers ---- */
+function updateMistakes(items, res) {
+  items.forEach((it, i) => {
+    const r = res[i]; if (!r) return;
+    const at = lib.mistakes.findIndex((m) => m.q === it.q);
+    if (r.pts < 1) {
+      if (at >= 0) lib.mistakes.splice(at, 1);
+      lib.mistakes.unshift({ q: it.q, options: it.raw.options, correct: it.raw.correct, explanation: it.explanation, topic: it.topic, m: it.multi ? "qcm" : "qcs", ok: 0, t: Date.now() });
+    } else if (at >= 0 && ++lib.mistakes[at].ok >= 2) lib.mistakes.splice(at, 1);
+  });
+}
+function startBank() { if (lib.mistakes.length) startQuiz(shuffle(lib.mistakes).slice(0, 20), "mix", { title: tx().bankTitle, retry: true }); }
+
+/* ---- spaced repetition for memory cards: lesson.srs[i] = { b: box, d: due time } ---- */
+const SRS_DAYS = [0, 1, 3, 7, 16, 35];
+function dayStart(plus) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + (plus || 0)); return d.getTime(); }
+const cardsOf = (l) => (l.mode === "stickynotes" && l.data && l.data.notes) || [];
+const isDue = (l, i) => { const c = l.srs && l.srs[i]; return !c || c.d <= Date.now(); };
+function dueCards() { const out = []; lib.lessons.forEach((l) => cardsOf(l).forEach((_, i) => { if (isDue(l, i)) out.push({ id: l.id, i }); })); return out; }
+let study = null;
+function startStudy(cards) {
+  if (!cards.length) return;
+  stopTimer(); quiz = null; lessonOpen = null;
+  study = { queue: cards.slice(), total: cards.length, passed: 0, first: 0, missed: {}, back: false };
+  openSheet("viewSheet"); renderStudy();
+}
+function rateCard(knew) {
+  if (!study || !study.back) return;
+  const c = study.queue.shift(), l = lib.lessons.find((x) => x.id === c.id), key = c.id + ":" + c.i;
+  if (l) {
+    l.srs = l.srs || {};
+    const box = (l.srs[c.i] && l.srs[c.i].b) || 0;
+    // Extra practice before the due date must not push the card further away.
+    if (!knew) l.srs[c.i] = { b: 0, d: dayStart() };
+    else if (isDue(l, c.i)) { const b = Math.min(box + 1, SRS_DAYS.length - 1); l.srs[c.i] = { b, d: dayStart(SRS_DAYS[b]) }; }
+    saveLib();
+  }
+  if (knew) { study.passed++; if (!study.missed[key]) study.first++; } else { study.missed[key] = 1; study.queue.push(c); }
+  study.back = false; renderStudy(); $("viewSheet").scrollTop = 0;
+}
+function renderStudy() {
+  const t = tx(); $("timer").hidden = true;
+  const c = study.queue[0], l = c && lib.lessons.find((x) => x.id === c.id), n = l && cardsOf(l)[c.i];
+  if (!n) {
+    $("viewTitle").textContent = t.todayTitle;
+    $("viewBody").innerHTML = `<div class="card" style="text-align:center"><div class="big">${study.first} / ${study.total}</div><h2 style="margin:8px 0">${t.studyDone}</h2><p class="muted">${fmt(t.studyDoneSub, { a: study.first, b: study.total })}</p><button class="btn big" style="margin-top:14px" data-act="closeView" type="button">${t.done}</button></div>`;
+    return;
+  }
+  $("viewTitle").textContent = l.title;
+  const head = `<div class="qmeta"><span>${fmt(t.cardN, { a: study.passed + 1, b: study.total })}</span></div><div class="bar"><i style="width:${(study.passed / study.total) * 100}%"></i></div>`;
+  $("viewBody").innerHTML = head + (study.back
+    ? `<div class="flip back"><h3>${esc(n.title)}</h3><ul>${n.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>${n.tip ? `<p class="tip"><b>${t.tipLbl}:</b> ${esc(n.tip)}</p>` : ""}</div><div class="rate"><button class="btn warn big" data-act="rate" data-arg="0" type="button">${t.forgot}</button><button class="btn big" data-act="rate" data-arg="1" type="button">${t.knew}</button></div>`
+    : `<button class="flip front" data-act="flip" type="button"><h3>${esc(n.title)}</h3><span class="muted">${t.flipHint}</span></button>`);
+}
+
+/* ---- backup: an imported file is untrusted, so every field is rebuilt ---- */
+function exportLib() {
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ app: "yes-test", v: 1, lib })], { type: "application/json" }));
+  const a = document.createElement("a"); a.href = url; a.download = "yes-test-" + new Date().toISOString().slice(0, 10) + ".json";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+function cleanLib(o) {
+  const arr = (x) => (Array.isArray(x) ? x.filter((v) => v !== null && v !== undefined) : []);
+  const str = (x) => (typeof x === "string" ? x : typeof x === "number" ? String(x) : "");
+  const n = (x) => (Number.isFinite(x) ? x : 0);
+  const id = (x) => (/^\d{1,20}$/.test(str(x)) ? str(x) : "");
+  const qmode = (x) => (x === "qcm" ? "qcm" : "qcs");
+  const item = (q) => { const options = arr(q.options).map(str); return { q: str(q.q), options, correct: arr(q.correct).filter((i) => Number.isInteger(i) && i >= 0 && i < options.length), explanation: str(q.explanation), topic: str(q.topic) }; };
+  const good = (q) => q.q && q.options.length > 1 && q.correct.length;
+  const srs = (x) => { const out = {}; Object.keys(x || {}).forEach((k) => { if (/^\d{1,3}$/.test(k) && x[k]) out[k] = { b: Math.min(Math.max(Math.trunc(n(x[k].b)), 0), SRS_DAYS.length - 1), d: n(x[k].d) }; }); return out; };
+  const lesson = (l) => {
+    const mode = ["summary", "stickynotes", "handwritten", "memorize", "review", "visual"].includes(l.mode) ? l.mode : "summary", d = l.data || {};
+    const out = { id: id(l.id), t: n(l.t), mode, title: str(l.title) };
+    if (mode === "stickynotes") { out.kind = str(l.kind); out.data = { title: str(d.title), notes: arr(d.notes).map((x) => ({ title: str(x.title), points: arr(x.points).map(str), tip: str(x.tip) })) }; out.srs = srs(l.srs); }
+    else if (mode === "visual") { out.kind = str(l.kind); out.data = { title: str(d.title), cards: arr(d.cards).map((x) => ({ icon: str(x.icon), term: str(x.term), meaning: str(x.meaning), hook: str(x.hook) })), steps: arr(d.steps).map(str) }; }
+    else out.text = str(l.text);
+    return out;
+  };
+  const topics = (x) => { const out = {}; Object.keys(x || {}).forEach((k) => { if (Array.isArray(x[k])) out[k] = [n(x[k][0]), n(x[k][1])]; }); return out; };
+  return {
+    quizzes: arr(o.quizzes).map((q) => ({ id: id(q.id), t: n(q.t), mode: qmode(q.mode), title: str(q.title), items: arr(q.items).map(item).filter(good) })).filter((q) => q.id && q.items.length),
+    lessons: arr(o.lessons).map(lesson).filter((l) => l.id),
+    results: arr(o.results).map((x) => ({ t: n(x.t), pts: n(x.pts), n: n(x.n), mode: qmode(x.mode), title: str(x.title), topics: topics(x.topics), exam: !!x.exam, qid: id(x.qid) })).filter((x) => x.n > 0),
+    mistakes: arr(o.mistakes).map((q) => ({ ...item(q), m: qmode(q.m), ok: n(q.ok), t: n(q.t) })).filter(good)
+  };
+}
+async function importLib(file) {
+  let inc;
+  try { const o = JSON.parse(await file.text()); if (o.app !== "yes-test" || !o.lib) throw 0; inc = cleanLib(o.lib); } catch (e) { alert(tx().importBad); return; }
+  let added = 0;
+  const merge = (k, key) => { const have = new Set(lib[k].map(key)); inc[k].forEach((x) => { if (!have.has(key(x))) { have.add(key(x)); lib[k].push(x); added++; } }); lib[k].sort((a, b) => b.t - a.t); };
+  merge("quizzes", (x) => x.id); merge("lessons", (x) => x.id); merge("results", (x) => x.t); merge("mistakes", (x) => x.q);
+  saveLib(); render(); alert(fmt(tx().importOk, { n: added }));
 }
 
 /* ---- markdown (safe: everything is escaped first) ---- */
@@ -555,7 +680,7 @@ function applyLang() {
   $("fLevel").innerHTML = ["easy", "medium", "hard"].map((k) => `<option value="${k}" ${k === "medium" ? "selected" : ""}>${t.levels[k]}</option>`).join("");
   const cur = $("fLang").value || "auto";
   $("fLang").innerHTML = ["auto", "ar", "fr"].map((k) => `<option value="${k}" ${k === cur ? "selected" : ""}>${t.langs[k]}</option>`).join("");
-  if (me) { buildForm(); render(); if (quiz) renderQuiz(); else if (lessonOpen) renderLesson(); }
+  if (me) { buildForm(); render(); if (quiz) renderQuiz(); else if (study) renderStudy(); else if (lessonOpen) renderLesson(); }
 }
 
 /* ===================== api / login ===================== */
@@ -588,6 +713,27 @@ function errText(data) {
 }
 function splashMsg(kind, text) { const el = $("splashMsg"); el.className = "smsg" + (kind === "err" ? " err" : ""); el.textContent = text; }
 
+/* Last session info is kept so saved work opens without internet. The server still checks every generation. */
+function saveMe() { if (me && !me.offline) safeSet("yt_me", JSON.stringify({ code: safeGet("yt_code"), me })); }
+function cachedMe(code) {
+  try {
+    const o = JSON.parse(safeGet("yt_me") || "null");
+    if (!o || o.code !== code || !o.me || !Array.isArray(o.me.modes)) return null;
+    if (o.me.expiresAt && new Date(o.me.expiresAt + "T23:59:59").getTime() < Date.now()) return null;
+    return { ...o.me, offline: true };
+  } catch (e) { return null; }
+}
+async function reconnect() {
+  const code = safeGet("yt_code"); if (!me || !me.offline || !code) return;
+  try {
+    const r = await api({ action: "login", code });
+    if (!me || !me.offline || safeGet("yt_code") !== code) return;
+    if (r.ok && r.data.ok) { me = r.data; saveMe(); buildForm(); render(); }
+    else if (["invalid", "inactive", "expired"].includes(r.data.reason)) { logout(); splashMsg("err", errText(r.data)); }
+  } catch (e) {}
+}
+window.addEventListener("online", reconnect);
+
 async function login(code, auto) {
   const t = tx();
   $("enterBtn").disabled = true;
@@ -597,14 +743,17 @@ async function login(code, auto) {
     if (r.ok && r.data.ok) {
       me = r.data;
       safeSet("yt_code", code);
+      saveMe();
       splashMsg("", "");
       showApp();
     } else {
-      if (r.data.reason === "invalid" || r.data.reason === "inactive" || r.data.reason === "expired") safeSet("yt_code", "");
+      if (r.data.reason === "invalid" || r.data.reason === "inactive" || r.data.reason === "expired") { safeSet("yt_code", ""); safeSet("yt_me", ""); }
       splashMsg("err", errText(r.data));
     }
   } catch (e) {
-    splashMsg("err", t.eNet);
+    const old = safeGet("yt_code") === code ? cachedMe(code) : null;
+    if (old) { me = old; splashMsg("", ""); showApp(); }
+    else splashMsg("err", t.eNet);
   } finally {
     $("enterBtn").disabled = false;
   }
@@ -619,7 +768,7 @@ function showApp() {
   window.scrollTo(0, 0);
 }
 function logout() {
-  safeSet("yt_code", ""); me = null; quiz = null; lessonOpen = null; lib = emptyLib();
+  stopTimer(); safeSet("yt_code", ""); safeSet("yt_me", ""); me = null; quiz = null; study = null; lessonOpen = null; lib = emptyLib();
   fileLesson = null; fileStyle = null; $("fText").value = ""; $("fFile").value = ""; $("fStyle").value = "";
   closeSheet("viewSheet"); closeSheet("createSheet"); closeSheet("aboutSheet");
   $("app").hidden = true; $("splash").hidden = false; $("codeIn").value = ""; splashMsg("", "");
@@ -699,7 +848,7 @@ async function loadContent() {
 }
 function planBadge() {
   if (!me) return;
-  $("planBadge").textContent = `${me.label} · ${me.remaining}/${me.dailyLimit}`;
+  $("planBadge").textContent = me.offline ? tx().offBadge : `${me.label} · ${me.remaining}/${me.dailyLimit}`;
 }
 function render() {
   if (!me) return;
@@ -723,6 +872,11 @@ function viewHome() {
   const t = tx(), st = stats();
   const pct = me.dailyLimit ? Math.max(0, Math.min(100, (me.remaining / me.dailyLimit) * 100)) : 0;
   let h = `<h1 class="hello">${me.student ? fmt(t.hello, { n: esc(me.student) }) : t.hello0}</h1><p class="hello-sub">${t.homeSub}</p>`;
+  if (me.offline) h += `<div class="offline" role="status">${t.offline}</div>`;
+  const due = dueCards().length, bad = lib.mistakes.length;
+  if (due || bad) h += `<h2 class="sec" style="margin-top:0">${t.todayTitle}</h2><div class="today">`
+    + (due ? `<div class="item"><div class="grow"><b>${t.dueTitle}</b><div class="muted">${fmt(t.dueSub, { n: due })}</div></div><button class="btn" data-act="studyDue" type="button">${t.dueGo}</button></div>` : "")
+    + (bad ? `<div class="item"><div class="grow"><b>${t.bankTitle}</b><div class="muted">${fmt(t.bankSub, { n: bad })}</div></div><button class="btn" data-act="bank" type="button">${t.bankGo}</button></div>` : "") + `</div>`;
   h += paywallCard();
   h += `<div class="card plancard"><div class="plan-row"><span class="plan-name">${esc(me.label)}</span><span class="muted">${isTrial() ? t.trialLeft : t.todayLeft}: <b>${me.remaining}</b> / ${me.dailyLimit}</span></div>
         <div class="meter"><i style="width:${pct}%"></i></div>
@@ -745,9 +899,11 @@ function viewHome() {
 function viewQuizzes() {
   const t = tx();
   let h = `<div class="plan-row" style="margin-bottom:12px"><h1 class="hello" style="font-size:22px">${t.myQuizzes}</h1><button class="btn" data-act="create" data-arg="qcs" type="button">+ ${t.newQuiz}</button></div>`;
+  if (lib.mistakes.length) h += `<div class="item" style="margin-bottom:14px"><div class="grow"><b>${t.bankTitle}</b> <span class="tag">${lib.mistakes.length}</span><div class="muted">${t.bankHint}</div></div><button class="btn" data-act="bank" type="button">${t.bankGo}</button></div>`;
+  const tries = (q) => { const p = lib.results.filter((x) => x.qid === q.id).map((x) => Math.round((x.pts / x.n) * 100)); return p.length ? `<div class="muted">${fmt(t.lastTry, { p: p[0] })}${p.length > 1 ? " · " + fmt(t.bestTry, { p: Math.max(...p) }) : ""}</div>` : ""; };
   if (!lib.quizzes.length) h += `<div class="card empty">${t.noQuizzes}</div>`;
   else h += `<div class="list">` + lib.quizzes.map((q) => `<div class="item"><div class="grow"><div class="ttl">${esc(q.title)}</div>
-      <div class="muted"><span class="tag">${q.mode.toUpperCase()}</span> ${q.items.length} ${t.qs} · ${dateStr(q.t)}</div></div>
+      <div class="muted"><span class="tag">${q.mode.toUpperCase()}</span> ${q.items.length} ${t.qs} · ${dateStr(q.t)}</div>${tries(q)}</div>
       <button class="btn" data-act="openQuiz" data-arg="${q.id}" type="button">${t.start}</button>
       <button class="iconbtn" data-act="delQuiz" data-arg="${q.id}" type="button" aria-label="${t.del}">✕</button></div>`).join("") + `</div>`;
   h += `<h2 class="sec">${t.results}</h2>`;
@@ -781,6 +937,8 @@ function viewProfile() {
       <div class="kv"><span>${t.lang}</span><button class="btn ghost" data-act="lang" type="button">${t.toggle}</button></div></div>
     <div class="stack" style="margin-top:12px">
       <button class="btn big" data-act="about" data-arg="offers" type="button">${t.profAbout}</button>
+      <button class="btn ghost big" data-act="exportLib" type="button">${t.exportLib}</button>
+      <button class="btn ghost big" data-act="importLib" type="button">${t.importLib}</button>
       <button class="btn ghost big" data-act="clearData" type="button">${t.clearData}</button>
       <button class="btn warn big" data-act="logout" type="button">${t.logout}</button></div>
     ${cg ? `<div class="card" style="margin-top:12px"><b>${t.ctSupportTitle}</b>${cg}</div>` : ""}
@@ -966,13 +1124,13 @@ async function createGo() {
       await new Promise((ok) => setTimeout(ok, BUSY_WAIT_MS));
       r = await api(body); d = r.data;
     }
-    if (typeof d.remaining === "number") { me.remaining = d.remaining; if (d.dailyLimit) me.dailyLimit = d.dailyLimit; if (d.quotaType) me.quotaType = d.quotaType; planBadge(); }
+    if (typeof d.remaining === "number") { me.remaining = d.remaining; if (d.dailyLimit) me.dailyLimit = d.dailyLimit; if (d.quotaType) me.quotaType = d.quotaType; saveMe(); planBadge(); }
     if (r.ok && Array.isArray(d.quiz) && d.quiz.length) {
       const title = autoTitle(mode);
       const rec = { id: String(Date.now()), t: Date.now(), mode, title, items: d.quiz };
       lib.quizzes.unshift(rec); saveLib();
       createMsg("", ""); closeSheet("createSheet"); render();
-      startQuiz(d.quiz, mode, { title, exam });
+      startQuiz(d.quiz, mode, { title, exam, id: rec.id });
     } else if (r.ok && d.kind && d.data) {
       const rec = { id: String(Date.now()), t: Date.now(), mode, title: (d.data.title || autoTitle(mode)).slice(0, 60), kind: d.kind, data: d.data };
       lib.lessons.unshift(rec); saveLib();
@@ -998,7 +1156,7 @@ async function createGo() {
 /* ===================== lessons ===================== */
 function openLesson(id) {
   const l = lib.lessons.find((x) => x.id === id); if (!l) return;
-  lessonOpen = l; quiz = null; stopTimer();
+  stopTimer(); lessonOpen = l; quiz = null; study = null;
   openSheet("viewSheet"); renderLesson();
 }
 const MM_COLORS = ["#01707f", "#d46f00", "#7b4fc4", "#c43b5b", "#2e8b57", "#2a6fdb", "#a0522d", "#5b6b7a"];
@@ -1025,7 +1183,7 @@ function renderLesson() {
   const t = tx(), l = lessonOpen; if (!l) return;
   $("viewTitle").textContent = l.title; $("timer").hidden = true;
   let body;
-  if (l.mode === "stickynotes" && l.data) body = viewNotes(l.data);
+  if (l.mode === "stickynotes" && l.data) body = (cardsOf(l).length ? `<button class="btn big orange no-print" style="margin-bottom:16px" data-act="studyLesson" type="button">${t.studyGo}</button>` : "") + viewNotes(l.data);
   else if (l.mode === "visual" && l.data) body = viewVisual(l.data);
   else if (l.mode === "handwritten") body = `<div class="paper">${md(l.text || "")}</div>`;
   else body = `<div class="md">${md(l.text || "")}</div>`;
@@ -1038,10 +1196,10 @@ function renderLesson() {
 
 /* ===================== quiz player ===================== */
 function shuffle(a) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
-function prepare(raws) {
+function prepare(raws, mode) {
   return raws.map((r) => {
     const order = shuffle(r.options.map((_, i) => i));
-    return { raw: r, q: r.q, topic: r.topic || "", explanation: r.explanation || "",
+    return { raw: r, q: r.q, topic: r.topic || "", explanation: r.explanation || "", multi: (r.m || mode) === "qcm",
       options: order.map((i) => r.options[i]),
       correct: order.reduce((acc, orig, pos) => { if (r.correct.includes(orig)) acc.push(pos); return acc; }, []) };
   });
@@ -1053,8 +1211,8 @@ function points(it, sel) {
   return 0;
 }
 function startQuiz(raws, mode, o) {
-  stopTimer(); lessonOpen = null;
-  quiz = { mode, items: prepare(raws), idx: 0, sel: [], checked: false, res: [], done: false, retry: !!(o && o.retry), exam: !!(o && o.exam), title: (o && o.title) || "" };
+  stopTimer(); lessonOpen = null; study = null;
+  quiz = { mode, items: prepare(raws, mode), id: (o && o.id) || "", flags: {}, idx: 0, sel: [], checked: false, res: [], done: false, retry: !!(o && o.retry), exam: !!(o && o.exam), title: (o && o.title) || "" };
   if (quiz.exam) { quiz.deadline = Date.now() + quiz.items.length * 60000; quiz.timerId = setInterval(tick, 1000); }
   openSheet("viewSheet"); renderQuiz(); tick();
 }
@@ -1069,13 +1227,28 @@ function tick() {
 }
 function timeUp() {
   if (!quiz || quiz.done) return;
-  if (!quiz.res[quiz.idx] && quiz.sel.length) quiz.res[quiz.idx] = { sel: quiz.sel.slice(), pts: points(quiz.items[quiz.idx], quiz.sel) };
+  keepAnswer();
   for (let i = 0; i < quiz.items.length; i++) if (!quiz.res[i]) quiz.res[i] = { sel: [], pts: 0 };
   finishQuiz(true);
 }
+function keepAnswer() { quiz.res[quiz.idx] = { sel: quiz.sel.slice(), pts: points(quiz.items[quiz.idx], quiz.sel) }; }
+/* exam mode only: move freely between questions, answers are kept */
+function goQ(i) {
+  if (!quiz || !quiz.exam || quiz.done || !quiz.items[i]) return;
+  keepAnswer(); quiz.idx = i; quiz.sel = quiz.res[i] ? quiz.res[i].sel.slice() : [];
+  renderQuiz(); $("viewSheet").scrollTop = 0;
+}
+function finishExam() {
+  if (!quiz || !quiz.exam || quiz.done) return;
+  keepAnswer();
+  const empty = quiz.items.filter((_, i) => !quiz.res[i] || !quiz.res[i].sel.length).length, flagged = Object.keys(quiz.flags).length;
+  if ((empty || flagged) && !confirm(fmt(tx().finishConfirm, { a: empty, b: flagged }))) return;
+  for (let i = 0; i < quiz.items.length; i++) if (!quiz.res[i]) quiz.res[i] = { sel: [], pts: 0 };
+  finishQuiz(false);
+}
 function pick(i) {
   if (!quiz || quiz.checked || quiz.done) return;
-  if (quiz.mode === "qcm") { const k = quiz.sel.indexOf(i); if (k >= 0) quiz.sel.splice(k, 1); else quiz.sel.push(i); renderQuiz(); }
+  if (quiz.items[quiz.idx].multi) { const k = quiz.sel.indexOf(i); if (k >= 0) quiz.sel.splice(k, 1); else quiz.sel.push(i); renderQuiz(); }
   else { quiz.sel = [i]; if (quiz.exam) renderQuiz(); else doCheck(); }
 }
 function doCheck() {
@@ -1085,7 +1258,6 @@ function doCheck() {
   const nb = $("qNext"); if (nb) nb.focus({ preventScroll: true });
 }
 function nextQ() {
-  if (quiz.exam && !quiz.res[quiz.idx]) quiz.res[quiz.idx] = { sel: quiz.sel.slice(), pts: points(quiz.items[quiz.idx], quiz.sel) };
   if (quiz.idx + 1 < quiz.items.length) { quiz.idx++; quiz.sel = []; quiz.checked = false; renderQuiz(); }
   else finishQuiz(false);
   $("viewSheet").scrollTop = 0;
@@ -1097,11 +1269,12 @@ function topicStats() {
 }
 function finishQuiz(timedOut) {
   quiz.done = true; quiz.timedOut = !!timedOut; stopTimer();
+  updateMistakes(quiz.items, quiz.res);
   if (!quiz.retry) {
     const total = quiz.res.reduce((a, r) => a + r.pts, 0);
-    lib.results.unshift({ t: Date.now(), pts: total, n: quiz.items.length, mode: quiz.mode, title: quiz.title, topics: topicStats(), exam: quiz.exam });
-    saveLib(); render();
+    lib.results.unshift({ t: Date.now(), pts: total, n: quiz.items.length, mode: quiz.mode, title: quiz.title, topics: topicStats(), exam: quiz.exam, qid: quiz.id });
   }
+  saveLib(); render();
   renderQuiz(); $("viewSheet").scrollTop = 0;
 }
 function ansText(it, idxs) {
@@ -1112,7 +1285,7 @@ function renderQuiz() {
   if (!quiz) return;
   $("viewTitle").textContent = quiz.title || "";
   if (quiz.done) return renderSummary();
-  const t = tx(), it = quiz.items[quiz.idx], n = quiz.items.length, multi = quiz.mode === "qcm";
+  const t = tx(), it = quiz.items[quiz.idx], n = quiz.items.length, multi = it.multi;
   let h = `<div class="qmeta"><span>${fmt(t.qn, { a: quiz.idx + 1, b: n })}</span><span>${esc(it.topic)}</span></div>
            <div class="bar"><i style="width:${(quiz.idx / n) * 100}%"></i></div>
            <div class="qtext">${esc(it.q)}</div><p class="qhint">${multi ? t.hintM : t.hintS}${quiz.exam ? " · " + t.hintExam : ""}</p><div class="opts">`;
@@ -1128,7 +1301,9 @@ function renderQuiz() {
     h += `<div class="fb ${kind}"><strong>${pts === 1 ? t.okA : pts > 0 ? t.partA : t.badA}</strong>${esc(it.explanation)}</div>`;
     h += `<div class="qactions"><button class="btn" id="qNext" data-act="nextQ" type="button">${last ? t.finish : t.next}</button></div>`;
   } else if (quiz.exam) {
-    h += `<div class="qactions"><button class="btn" id="qNext" data-act="nextQ" type="button">${last ? t.finish : t.next}</button></div>`;
+    h += `<div class="qactions"><button class="btn ghost" data-act="goQ" data-arg="${quiz.idx - 1}" type="button" ${quiz.idx ? "" : "disabled"}>${t.prev}</button>${last ? "" : `<button class="btn" data-act="goQ" data-arg="${quiz.idx + 1}" type="button">${t.next}</button>`}<button class="btn ghost" data-act="flagQ" type="button" aria-pressed="${!!quiz.flags[quiz.idx]}">${quiz.flags[quiz.idx] ? t.unflagQ : t.flagQ}</button></div>`;
+    h += `<div class="qnav">${quiz.items.map((_, i) => { const has = i === quiz.idx ? quiz.sel.length : quiz.res[i] && quiz.res[i].sel.length; return `<button type="button" class="${has ? "ans" : ""} ${i === quiz.idx ? "cur" : ""} ${quiz.flags[i] ? "flag" : ""}" data-act="goQ" data-arg="${i}" aria-label="${fmt(t.qn, { a: i + 1, b: n })}">${i + 1}</button>`; }).join("")}</div>`;
+    h += `<button class="btn orange big" style="margin-top:18px" data-act="finishExam" type="button">${t.finishEx}</button>`;
   } else if (multi) {
     h += `<div class="qactions"><button class="btn" data-act="check" type="button" ${quiz.sel.length ? "" : "disabled"}>${t.check}</button></div>`;
   }
@@ -1151,7 +1326,7 @@ function renderSummary() {
     h += `<h2 class="sec">${t.toReview}</h2>`;
     wrong.forEach(({ it, r }) => { h += `<div class="rev"><p><strong>${esc(it.q)}</strong></p><p class="bad-t">${t.yourAns}: ${ansText(it, r.sel)}</p><p class="ok-t">${t.goodAns}: ${ansText(it, it.correct)}</p>${it.explanation ? `<p>${esc(it.explanation)}</p>` : ""}</div>`; });
   }
-  h += sameSourceBar(quiz.mode);
+  if (quiz.mode !== "mix") h += sameSourceBar(quiz.mode);
   h += `<div class="qactions">`;
   if (wrong.length) h += `<button class="btn" data-act="retry" type="button">${t.retry}</button>`;
   h += `<button class="btn ghost" data-act="again" type="button">${t.again}</button><button class="btn ghost" data-act="closeView" type="button">${t.done}</button></div>`;
@@ -1159,7 +1334,7 @@ function renderSummary() {
 }
 function closeView() {
   if (quiz && !quiz.done && (quiz.res.length || quiz.sel.length) && !confirm(tx().exitConfirm)) return;
-  stopTimer(); quiz = null; lessonOpen = null; closeSheet("viewSheet"); render();
+  stopTimer(); quiz = null; lessonOpen = null; study = null; closeSheet("viewSheet"); render();
 }
 
 /* ===================== events ===================== */
@@ -1177,16 +1352,16 @@ document.addEventListener("click", (e) => {
     case "clearLesson": clearFile("lesson"); break;
     case "clearStyle": clearFile("style"); break;
     case "createGo": createGo(); break;
-    case "openQuiz": { const q = lib.quizzes.find((x) => x.id === arg); if (q) startQuiz(q.items, q.mode, { title: q.title, retry: true }); break; }
-    case "delQuiz": lib.quizzes = lib.quizzes.filter((x) => x.id !== arg); saveLib(); render(); break;
+    case "openQuiz": { const q = lib.quizzes.find((x) => x.id === arg); if (q) startQuiz(q.items, q.mode, { title: q.title, id: q.id }); break; }
+    case "delQuiz": { const q = lib.quizzes.find((x) => x.id === arg); if (!q || !confirm(fmt(t.delConfirm, { n: q.title }))) break; } lib.quizzes = lib.quizzes.filter((x) => x.id !== arg); saveLib(); render(); break;
     case "openLesson": openLesson(arg); break;
-    case "delLesson": lib.lessons = lib.lessons.filter((x) => x.id !== arg); saveLib(); render(); break;
+    case "delLesson": { const l = lib.lessons.find((x) => x.id === arg); if (!l || !confirm(fmt(t.delConfirm, { n: l.title }))) break; } lib.lessons = lib.lessons.filter((x) => x.id !== arg); saveLib(); render(); break;
     case "closeView": closeView(); break;
     case "pick": pick(parseInt(arg, 10)); break;
     case "check": doCheck(); break;
     case "nextQ": nextQ(); break;
     case "retry": startQuiz(quiz.wrong, quiz.mode, { title: quiz.title, retry: true }); break;
-    case "again": startQuiz(quiz.items.map((x) => x.raw), quiz.mode, { title: quiz.title, retry: true }); break;
+    case "again": startQuiz(quiz.items.map((x) => x.raw), quiz.mode, { title: quiz.title, id: quiz.id, retry: quiz.retry }); break;
     case "copyLesson": navigator.clipboard.writeText(plainText(lessonOpen)).then(() => { $("copyL").textContent = t.copied; setTimeout(() => { const b = $("copyL"); if (b) b.textContent = t.copy; }, 1500); }).catch(() => {}); break;
     case "printPage": window.print(); break;
     case "about": openAbout(arg === "offers"); break;
@@ -1198,12 +1373,23 @@ document.addEventListener("click", (e) => {
     case "startWithCode": closeSheet("signupSheet"); $("codeIn").value = newCode; login(newCode, false); break;
     case "closeAbout": closeSheet("aboutSheet"); break;
     case "newSource": clearFile("lesson"); clearFile("style"); $("fText").value = ""; updateSrcBar(); break;
-    case "srcMode": stopTimer(); quiz = null; lessonOpen = null; closeSheet("viewSheet"); render(); openCreate(arg); break;
+    case "srcMode": stopTimer(); quiz = null; study = null; lessonOpen = null; closeSheet("viewSheet"); render(); openCreate(arg); break;
     case "copyPrompt": navigator.clipboard.writeText(buildPrompt(arg, (lessonOpen && lessonOpen.text) || "")).then(() => { const old = el.textContent; el.textContent = t.copiedShort; setTimeout(() => { el.textContent = old; }, 1600); }).catch(() => {}); break;
+    case "bank": startBank(); break;
+    case "studyDue": startStudy(dueCards().slice(0, 20)); break;
+    case "studyLesson": { const l = lessonOpen; if (l) startStudy(cardsOf(l).map((_, i) => ({ id: l.id, i }))); break; }
+    case "flip": if (study) { study.back = true; renderStudy(); } break;
+    case "rate": rateCard(arg === "1"); break;
+    case "goQ": goQ(parseInt(arg, 10)); break;
+    case "flagQ": if (quiz) { if (quiz.flags[quiz.idx]) delete quiz.flags[quiz.idx]; else quiz.flags[quiz.idx] = 1; renderQuiz(); } break;
+    case "finishExam": finishExam(); break;
+    case "exportLib": exportLib(); break;
+    case "importLib": $("fBackup").value = ""; $("fBackup").click(); break;
     case "logout": logout(); break;
     case "clearData": if (confirm(t.clearConfirm)) { lib = emptyLib(); saveLib(); render(); } break;
   }
 });
+$("fBackup").addEventListener("change", (e) => { if (e.target.files[0] && me) importLib(e.target.files[0]); });
 $("codeIn").addEventListener("keydown", (e) => { if (e.key === "Enter") $("enterBtn").click(); });
 
 /* ===================== start ===================== */
